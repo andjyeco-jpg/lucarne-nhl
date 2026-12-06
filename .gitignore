@@ -1,0 +1,17 @@
+# Chiffres labnrv : restent sur le PC
+labnrv.txt
+# Recréés à chaque mise à jour
+donnees.js
+index.html
+cache/
+public/
+*.tmp
+# Restent sur le PC : notes, outils et lanceurs locaux
+.impeccable/
+PRODUCT.md
+DESIGN.md
+CONCEPTION.md
+Mettre-a-jour.cmd
+mise-a-jour-auto.vbs
+mot-de-passe.ps1
+tests.html

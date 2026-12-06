@@ -1,0 +1,76 @@
+# Met Lucarne à jour chez GitHub et publie la page sur GitHub Pages, même quand le PC est éteint.
+# Les données sont chiffrées avec ton mot de passe (secret LUCARNE_MDP) avant publication : sans lui, la page reste fermée.
+# Le site en ligne n'a jamais les chiffres labnrv : labnrv.txt reste sur le PC.
+name: Mise a jour Lucarne
+
+on:
+  schedule:
+    # Heures UTC. Heure de Paris en hiver : 10h, puis toutes les 30 minutes de 17h à 4h (une heure plus tard en été).
+    - cron: '0 9 * * *'
+    - cron: '*/30 16-23 * * *'
+    - cron: '*/30 0-2 * * *'
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: lucarne
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Stats déjà téléchargées : seules les nouvelles soirées sont relues
+      - uses: actions/cache@v4
+        with:
+          path: cache
+          key: stats-${{ github.run_id }}
+          restore-keys: stats-
+
+      - name: Calcul des probabilités
+        shell: pwsh
+        run: |
+          Write-Host "PowerShell $($PSVersionTable.PSVersion)"
+          ./moteur.ps1
+
+      - name: Chiffrer et préparer le site
+        shell: pwsh
+        env:
+          LUCARNE_MDP: ${{ secrets.LUCARNE_MDP }}
+        run: ./chiffrer.ps1
+
+      # Vérifie qu'un navigateur saura déchiffrer (même WebCrypto que la page) avec ton mot de passe
+      - name: Contrôle du déchiffrement
+        env:
+          LUCARNE_MDP: ${{ secrets.LUCARNE_MDP }}
+        run: |
+          node -e '
+            const fs = require("fs"), { subtle } = globalThis.crypto;
+            (async () => {
+              const c = JSON.parse(fs.readFileSync("public/donnees.js", "utf8").replace(/^window\.CHIFFRE=/, "").replace(/;\s*$/, ""));
+              const b = s => Uint8Array.from(Buffer.from(s, "base64"));
+              const base = await subtle.importKey("raw", new TextEncoder().encode(process.env.LUCARNE_MDP), "PBKDF2", false, ["deriveKey"]);
+              const cle = await subtle.deriveKey({ name: "PBKDF2", salt: new TextEncoder().encode("lucarne-sel-2026"), iterations: c.n, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+              const t = new TextDecoder().decode(await subtle.decrypt({ name: "AES-GCM", iv: b(c.iv) }, cle, b(c.d)));
+              if (t !== fs.readFileSync("donnees.js", "utf8")) throw new Error("Le déchiffrement ne redonne pas les données.");
+              console.log("Déchiffrement vérifié.");
+            })().catch(e => { console.error(e.message); process.exit(1); });
+          '
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: publication
+        uses: actions/deploy-pages@v4

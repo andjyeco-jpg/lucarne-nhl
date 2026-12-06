@@ -1,0 +1,178 @@
+// Modele buteur NHL : lambda = temps de glace x tirs par minute x reussite au tir x adversaire x domicile
+// Probabilite de marquer au moins un but = 1 - exp(-lambda)
+// Reglages choisis sur les matchs du 12/10 au 11/11/2026, controles sur les matchs suivants.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+public class Rangee {
+    public string Date, Equipe, Adv, Nom; public long Match; public int Id, Buts, Tirs; public bool Dom, Def; public double Toi;
+}
+public class Passe { public double G1, S1, T1, G2, S2, T2; }
+public class Projection { public double P, Toi, Tirs; public int Buts, Matchs, Buts5; }
+public class Tranche { public string Nom; public int N; public double Prevu, Reel; }
+public class Veille { public int Id; public string Nom, Equipe, Adv; public double P; public int Buts; }
+
+public class Score { public int Dom, Ext; public double P; }
+// Controle des scores exacts : pour les 3 scores affiches (final et apres 60 minutes), sorties prevues (somme des probabilites) et reelles
+public class BilanScores {
+    public int Matchs, NulsReels; public double NulsPrevus;
+    public double[] PrevuFinal = new double[3], PrevuFin60 = new double[3];
+    public int[] ReelFinal = new int[3], ReelFin60 = new int[3];
+}
+
+// Score exact a partir des buts attendus de chaque equipe (somme des joueurs alignes).
+// Poisson, corrige selon l'ecart (0, 1, 2, 3 et plus) : reglage sur les 2 624 matchs des saisons 2024-25 et 2025-26.
+public static class Scores {
+    const int Max = 11;
+    static readonly double[] Correction = { 2.313, 1, 1.43, 2.216 };
+
+    public static double[,] Fin60(double dom, double ext) {
+        double[,] g = new double[Max + 1, Max + 1]; double total = 0, pi = Math.Exp(-dom);
+        for (int i = 0; i < Max; i++) {
+            double pj = Math.Exp(-ext);
+            for (int j = 0; j < Max; j++) { g[i, j] = pi * pj * Correction[Math.Min(3, Math.Abs(i - j))]; total += g[i, j]; pj *= ext / (j + 1); }
+            pi *= dom / (i + 1);
+        }
+        for (int i = 0; i < Max; i++) for (int j = 0; j < Max; j++) g[i, j] /= total;
+        return g;
+    }
+
+    // Prolongation ou tirs au but : un match nul devient une victoire d'un but
+    public static double[,] Final(double dom, double ext) {
+        double[,] g = Fin60(dom, ext); double part = dom / (dom + ext);
+        for (int i = Max - 1; i >= 0; i--) { double p = g[i, i]; g[i, i] = 0; g[i + 1, i] += p * part; g[i, i + 1] += p * (1 - part); }
+        return g;
+    }
+
+    // Les n scores les plus probables
+    public static Score[] Top(double dom, double ext, bool final, int n) {
+        double[,] g = final ? Final(dom, ext) : Fin60(dom, ext);
+        List<Score> l = new List<Score>();
+        for (int i = 0; i <= Max; i++) for (int j = 0; j <= Max; j++) l.Add(new Score { Dom = i, Ext = j, P = g[i, j] });
+        return l.OrderByDescending(s => s.P).Take(n).ToArray();
+    }
+}
+
+public class Modele {
+    const double DemiVieToi = 8, DemiVieTirs = 40, MinPasse = 500, PoidsMoyenneTir = 80, PoidsAdv = 50, Domicile = 1.03, Echelle = 0.988;
+
+    class Etat { public double wToi, wN, S, T; public int G, Tirs, N; public List<int> Derniers = new List<int>(); }
+    readonly Dictionary<int, Etat> etats = new Dictionary<int, Etat>();
+    readonly Dictionary<string, double> encaisses = new Dictionary<string, double>();
+    readonly Dictionary<string, HashSet<long>> joues = new Dictionary<string, HashSet<long>>();
+    readonly Dictionary<int, Passe> passes;
+    double totalButs; int totalMatchs;
+
+    public List<Tranche> Bilan = new List<Tranche>();
+    public double ButeursPrevus; public int ButeursReels, Cas;
+    public string DateVeille = ""; public List<Veille> DerniereSoiree = new List<Veille>();
+    public BilanScores Exacts = new BilanScores();
+
+    Modele(Dictionary<int, Passe> p) { passes = p; }
+
+    static double Num(string s) { return string.IsNullOrEmpty(s) ? 0 : double.Parse(s, CultureInfo.InvariantCulture); }
+
+    public static Rangee[] Lire(string fichier) {
+        return File.ReadAllLines(fichier, Encoding.UTF8).Where(l => l.Length > 0).Select(l => {
+            string[] c = l.Split('\t');
+            return new Rangee { Match = long.Parse(c[0]), Date = c[1], Id = int.Parse(c[2]), Nom = c[3], Equipe = c[4], Adv = c[5], Dom = c[6] == "H", Def = c[7] == "D", Buts = (int)Num(c[8]), Tirs = (int)Num(c[9]), Toi = Num(c[10]) / 60 };
+        }).OrderBy(r => r.Date, StringComparer.Ordinal).ThenBy(r => r.Match).ToArray();
+    }
+
+    // Fichier saison passee : id, matchs, buts, tirs, secondes par match
+    public static void LirePasse(string fichier, Dictionary<int, Passe> sortie, bool derniere) {
+        foreach (string l in File.ReadAllLines(fichier, Encoding.UTF8)) {
+            if (l.Length == 0) continue;
+            string[] c = l.Split('\t'); int id = int.Parse(c[0]); Passe p;
+            if (!sortie.TryGetValue(id, out p)) { p = new Passe(); sortie[id] = p; }
+            double t = Num(c[1]) * Num(c[4]) / 60;
+            if (derniere) { p.G1 = Num(c[2]); p.S1 = Num(c[3]); p.T1 = t; } else { p.G2 = Num(c[2]); p.S2 = Num(c[3]); p.T2 = t; }
+        }
+    }
+
+    public Projection Projeter(int id, bool def, string adv, bool dom) {
+        Etat s; if (!etats.TryGetValue(id, out s)) s = new Etat();
+        Passe q; if (!passes.TryGetValue(id, out q)) q = new Passe();
+        double tirsPoste = def ? 0.0750 : 0.1200, reussitePoste = def ? 0.058 : 0.125;
+        double tirsPasse = (q.S1 + 0.5 * q.S2 + 300 * tirsPoste) / (q.T1 + 0.5 * q.T2 + 300);
+        double tirsMin = (s.S + MinPasse * tirsPasse) / (s.T + MinPasse);
+        double toi = (s.wToi + 0.5 * (def ? 17.0 : 13.0)) / (s.wN + 0.5);
+        double reussite = (s.G + 0.7 * q.G1 + 0.4 * q.G2 + PoidsMoyenneTir * reussitePoste) / (s.Tirs + 0.7 * q.S1 + 0.4 * q.S2 + PoidsMoyenneTir);
+        double fAdv = 1, e;
+        if (totalMatchs > 60 && encaisses.TryGetValue(adv, out e)) { double moy = totalButs / totalMatchs; fAdv = (e + PoidsAdv * moy) / (joues[adv].Count + PoidsAdv) / moy; }
+        double lambda = toi * tirsMin * reussite * fAdv * (dom ? Domicile : 1 / Domicile) * Echelle;
+        return new Projection { P = 1 - Math.Exp(-lambda), Toi = toi, Tirs = toi * tirsMin, Buts = s.G, Matchs = s.N, Buts5 = s.Derniers.Sum() };
+    }
+
+    void Ajouter(Rangee r) {
+        Etat s; if (!etats.TryGetValue(r.Id, out s)) { s = new Etat(); etats[r.Id] = s; }
+        double a = Math.Pow(0.5, 1 / DemiVieToi), b = Math.Pow(0.5, 1 / DemiVieTirs);
+        s.wToi = s.wToi * a + r.Toi; s.wN = s.wN * a + 1; s.S = s.S * b + r.Tirs; s.T = s.T * b + r.Toi;
+        s.G += r.Buts; s.Tirs += r.Tirs; s.N++;
+        s.Derniers.Add(r.Buts); if (s.Derniers.Count > 5) s.Derniers.RemoveAt(0);
+        if (!encaisses.ContainsKey(r.Adv)) { encaisses[r.Adv] = 0; joues[r.Adv] = new HashSet<long>(); }
+        encaisses[r.Adv] += r.Buts; totalButs += r.Buts; if (joues[r.Adv].Add(r.Match)) totalMatchs++;
+    }
+
+    // Construit le modele avec les seuls matchs joues avant "jour" ; le bilan compare chaque prevision au resultat reel.
+    // resultats (facultatif) : id du match -> { buts domicile, buts exterieur, 1 si prolongation ou tirs au but }
+    public static Modele Construire(Rangee[] rangees, Dictionary<int, Passe> passes, string jour, string debutBilan) { return Construire(rangees, passes, jour, debutBilan, null); }
+    public static Modele Construire(Rangee[] rangees, Dictionary<int, Passe> passes, string jour, string debutBilan, Dictionary<long, int[]> resultats) {
+        Modele m = new Modele(passes);
+        double[] borne = { 0, 0.10, 0.20, 0.30, 0.40, 1.01 }; string[] nom = { "Moins de 10 %", "10 à 20 %", "20 à 30 %", "30 à 40 %", "Plus de 40 %" };
+        double[] sp = new double[5]; int[] sy = new int[5], n = new int[5];
+        Rangee[] avant = rangees.Where(r => string.CompareOrdinal(r.Date, jour) < 0).ToArray();
+        string derniere = avant.Length > 0 ? avant[avant.Length - 1].Date : "";
+        foreach (IGrouping<string, Rangee> g in avant.GroupBy(r => r.Date)) {
+            bool bilan = string.CompareOrdinal(g.Key, debutBilan) >= 0;
+            // Buts attendus de chaque equipe : somme des joueurs alignes, comme pour les matchs du soir
+            Dictionary<long, double[]> attendus = new Dictionary<long, double[]>();
+            if (bilan || g.Key == derniere) foreach (Rangee r in g) {
+                double p = m.Projeter(r.Id, r.Def, r.Adv, r.Dom).P; int y = r.Buts > 0 ? 1 : 0;
+                if (bilan) {
+                    int k = 0; while (p >= borne[k + 1]) k++;
+                    sp[k] += p; sy[k] += y; n[k]++; m.ButeursPrevus += p; m.ButeursReels += y; m.Cas++;
+                    double[] a; if (!attendus.TryGetValue(r.Match, out a)) { a = new double[2]; attendus[r.Match] = a; }
+                    a[r.Dom ? 0 : 1] -= Math.Log(1 - p);
+                }
+                if (g.Key == derniere) m.DerniereSoiree.Add(new Veille { Id = r.Id, Nom = r.Nom, Equipe = r.Equipe, Adv = r.Adv, P = p, Buts = r.Buts });
+            }
+            if (resultats != null) foreach (KeyValuePair<long, double[]> a in attendus) { int[] s; if (resultats.TryGetValue(a.Key, out s)) m.NoterScore(a.Value[0], a.Value[1], s); }
+            foreach (Rangee r in g) m.Ajouter(r);
+        }
+        for (int k = 0; k < 5; k++) if (n[k] > 0) m.Bilan.Add(new Tranche { Nom = nom[k], N = n[k], Prevu = sp[k] / n[k], Reel = (double)sy[k] / n[k] });
+        m.DateVeille = derniere;
+        m.DerniereSoiree = m.DerniereSoiree.OrderByDescending(v => v.P).Take(20).ToList();
+        return m;
+    }
+
+    // Compare les 3 scores affiches au score reel. Apres une prolongation, le score a 60 minutes etait un nul (celui du perdant).
+    void NoterScore(double dom, double ext, int[] s) {
+        if (dom <= 0 || ext <= 0) return;
+        int d60 = s[0], e60 = s[1];
+        if (s[2] == 1) d60 = e60 = Math.Min(s[0], s[1]);
+        Score[] f = Scores.Top(dom, ext, true, 3), h = Scores.Top(dom, ext, false, 3);
+        for (int k = 0; k < 3; k++) {
+            Exacts.PrevuFinal[k] += f[k].P; if (f[k].Dom == s[0] && f[k].Ext == s[1]) Exacts.ReelFinal[k]++;
+            Exacts.PrevuFin60[k] += h[k].P; if (h[k].Dom == d60 && h[k].Ext == e60) Exacts.ReelFin60[k]++;
+        }
+        double[,] g = Scores.Fin60(dom, ext);
+        for (int i = 0; i < g.GetLength(0); i++) Exacts.NulsPrevus += g[i, i];
+        if (s[2] == 1) Exacts.NulsReels++;
+        Exacts.Matchs++;
+    }
+
+    // {"2026-12-02":{"8478398":1,...}} : buts de chaque joueur aligne, pour remplir les resultats
+    public static string Resultats(Rangee[] rangees, string depuis, string jour) {
+        StringBuilder sb = new StringBuilder("{"); bool premier = true;
+        foreach (IGrouping<string, Rangee> g in rangees.Where(r => string.CompareOrdinal(r.Date, depuis) >= 0 && string.CompareOrdinal(r.Date, jour) < 0).GroupBy(r => r.Date)) {
+            if (!premier) sb.Append(','); premier = false;
+            sb.Append('"').Append(g.Key).Append("\":{").Append(string.Join(",", g.Select(r => "\"" + r.Id + "\":" + r.Buts))).Append('}');
+        }
+        return sb.Append('}').ToString();
+    }
+}

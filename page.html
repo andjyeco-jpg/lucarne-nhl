@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c8102e">
+<meta name="robots" content="noindex, nofollow">
+<title>Lucarne, buteurs NHL</title>
+<style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; font-display: swap; src: url("polices/barlow-condensed-500-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("polices/barlow-condensed-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url("polices/barlow-condensed-800-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("polices/barlow-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("polices/barlow-600-latin.woff2") format("woff2"); }
+:root {
+  color-scheme: light;
+  --papier: #f6e9ec; --case: #fff; --encre: #c8102e; --encre-fonce: #9c0b22; --noir: #1d1d1f; --gris: #6b4a52; --filet: #e5c2cb; --pale: #fbf3f5;
+  --etroit: "Barlow Condensed", "Bahnschrift", "Arial Narrow", sans-serif; --texte: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --marge: 22px; --vite: 160ms cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; }
+html { scrollbar-color: var(--encre) var(--papier); }
+body { margin: 0; background: var(--papier); color: var(--noir); font: 400 16px/1.45 var(--texte); font-variant-numeric: tabular-nums; caret-color: var(--encre); -webkit-tap-highlight-color: transparent; }
+::selection { background: var(--encre); color: #fff; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--noir); outline-offset: 2px; }
+button, input, select { font: inherit; color: inherit; }
+/* Repères de calage, comme dans la marge d'un bulletin */
+body::before { content: ""; position: fixed; z-index: 5; left: 0; top: 0; bottom: 0; width: var(--marge); background: var(--papier) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='40' viewBox='0 0 8 40' preserveAspectRatio='none'%3E%3Crect width='8' height='12' fill='%23c8102e'/%3E%3C/svg%3E") 7px 0 / 8px 40px repeat-y; border-right: 2px solid var(--encre); }
+.cadre { max-width: 1260px; margin: 0 auto; padding: 0 32px 0 calc(var(--marge) + 32px); }
+
+/* Bandeau */
+.bandeau { background: var(--encre); color: #fff; }
+.bandeau .cadre { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 40px; padding-top: 26px; padding-bottom: 0; }
+h1 { margin: 0 0 6px; font: 800 44px/1 var(--etroit); letter-spacing: -.01em; text-transform: uppercase; }
+.sous-titre { margin: 0 0 20px; color: #ffe3e8; }
+.bandeau :focus-visible { outline-color: #fff; }
+.onglets { display: flex; gap: 0; margin-left: auto; align-self: flex-end; }
+.onglets button { min-height: 48px; padding: 0 20px; background: transparent; color: #fff; border: 2px solid #fff; margin-left: -2px; font: 700 17px/1 var(--etroit); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.onglets button:hover { background: var(--encre-fonce); }
+.onglets button[aria-current=page] { background: #fff; color: var(--encre); }
+
+main.cadre { padding-top: 26px; padding-bottom: 72px; }
+.avis { background: var(--case); border: 2px solid var(--encre); padding: 12px 16px; margin: 0 0 22px; max-width: 80ch; }
+.avis b { color: var(--encre); font-family: var(--etroit); font-size: 17px; letter-spacing: .06em; text-transform: uppercase; margin-right: 8px; }
+
+/* Cases-matchs : le filtre */
+.matchs { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 -2px 8px; scroll-snap-type: x proximity; }
+.matchs button { flex: 0 0 auto; scroll-snap-align: start; min-width: 118px; min-height: 64px; padding: 8px 12px; text-align: left; background: var(--case); border: 2px solid var(--encre); cursor: pointer; display: grid; gap: 2px; }
+.matchs button:hover { background: var(--pale); }
+.matchs .h { font: 800 22px/1 var(--etroit); }
+.matchs .eq { font: 700 15px/1.1 var(--etroit); letter-spacing: .04em; }
+.matchs .st { font-size: 13px; color: var(--gris); }
+.matchs .st.attente { color: var(--encre); }
+.matchs button.fini { border-style: dashed; color: var(--gris); }
+.matchs button[aria-pressed=true] { background: var(--encre); color: #fff; }
+.matchs button[aria-pressed=true] .st { color: #ffe3e8; }
+
+.filtres { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin: 6px 0 16px; }
+.filtres label { display: grid; gap: 4px; font: 700 13px var(--etroit); letter-spacing: .12em; text-transform: uppercase; color: var(--encre); }
+.verrou { max-width: 440px; display: grid; gap: 14px; background: var(--case); border: 2px solid var(--encre); padding: 22px; }
+.verrou .titre { margin: 0; }
+.verrou p { margin: 0; }
+.verrou label { display: grid; gap: 4px; font: 700 13px var(--etroit); letter-spacing: .12em; text-transform: uppercase; color: var(--encre); }
+.verrou .bouton { justify-self: start; }
+select, input[type=text], input[type=search], input[type=password] { background: var(--case); border: 2px solid var(--encre); border-radius: 0; padding: 8px 10px; min-height: 44px; font-family: var(--texte); text-transform: none; letter-spacing: 0; color: var(--noir); }
+input::placeholder { color: #80606a; }
+.filtres .case { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 600 16px var(--texte); letter-spacing: 0; text-transform: none; color: var(--noir); cursor: pointer; }
+.filtres .case input { width: 24px; height: 24px; accent-color: var(--encre); margin: 0; }
+.cle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0 0 14px; font-size: 14px; color: var(--gris); }
+.cle span { display: inline-flex; align-items: center; gap: 7px; }
+.cle i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--noir); }
+.cle i.blanc { background: var(--case); border: 3px solid var(--noir); }
+.cle i.trait { width: 4px; height: 20px; border-radius: 0; background: var(--encre); }
+
+.compo { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-bottom: 16px; border: 2px solid var(--encre); background: var(--case); }
+.compo > div { padding: 14px 18px; }
+.compo > div + div { border-left: 2px solid var(--encre); }
+.compo h2 { margin: 0 0 6px; font: 800 24px/1 var(--etroit); color: var(--encre); letter-spacing: .04em; }
+.compo p { margin: 0 0 2px; color: var(--gris); font-size: 15px; }
+.compo .lien { grid-column: 1 / -1; border-top: 2px solid var(--encre); padding: 10px 18px; }
+.compo a { color: var(--encre); font-weight: 600; text-underline-offset: 3px; }
+
+/* La grille des buteurs */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font: 700 13px/1.2 var(--etroit); letter-spacing: .12em; text-transform: uppercase; color: var(--encre); padding: 0 10px 8px; border-bottom: 2px solid var(--encre); white-space: nowrap; }
+td { padding: 12px 10px; border-bottom: 1px solid var(--filet); vertical-align: middle; }
+.soir td:first-child, .soir th:first-child { padding-left: 0; }
+.nom { display: block; font: 600 18px/1.2 var(--texte); }
+.detail { display: block; font-size: 14px; color: var(--gris); }
+.proba { font: 800 34px/1 var(--etroit); white-space: nowrap; }
+.droite { text-align: right; }
+.piste { position: relative; display: block; min-width: 170px; height: 26px; background: var(--case) linear-gradient(to right, var(--filet) 1px, transparent 1px) 0 0 / calc(100% / 6) 100%; border: 2px solid var(--encre); }
+.piste i { position: absolute; top: 50%; }
+.piste .seuil { top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: var(--encre); }
+.piste .lien { height: 2px; margin-top: -1px; background: var(--noir); }
+.piste .palet { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--noir); }
+.piste .lab { background: var(--case); border: 3px solid var(--noir); }
+.graduation { display: flex; justify-content: space-between; font: 500 12px var(--etroit); color: var(--gris); margin-top: 3px; }
+.multi { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 6px; }
+.multi .detail { display: inline; font-size: 13px; }
+.bk { display: inline-flex; }
+.bk button { min-height: 40px; padding: 0 10px; background: var(--case); border: 2px solid var(--encre); margin-left: -2px; color: var(--encre); font: 700 14px var(--etroit); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.bk button:first-child { margin-left: 0; }
+.bk button[aria-checked=true] { background: var(--encre); color: #fff; }
+.bk button:disabled { cursor: default; opacity: .55; }
+td input[type=text] { width: 92px; min-height: 48px; text-align: right; font: 700 24px/1 var(--etroit); }
+td input.lab { width: 76px; font-size: 20px; }
+td input[aria-invalid=true] { border-width: 3px; border-style: dashed; }
+td input:disabled { background: var(--pale); border-color: var(--filet); color: var(--gris); }
+.c-val { white-space: nowrap; }
+.val { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.tampon { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--encre); background: var(--case); color: var(--encre); }
+.tampon svg { width: 30px; height: 30px; }
+.value { display: block; font: 800 22px/1 var(--etroit); text-align: right; }
+.etat { display: block; font-size: 13px; color: var(--gris); text-align: right; margin-top: 3px; }
+.dessus .tampon, .seul .tampon { background: var(--encre); color: #fff; }
+.dessus .value, .seul .value { color: var(--encre); }
+.desaccord .etat, .fragile .etat, .erreur .etat { color: var(--encre); font-weight: 600; }
+.sans-cote .tampon { border-style: dashed; }
+.tamponne .tampon { animation: tampon var(--vite) both; }
+@keyframes tampon { from { transform: scale(1.35) rotate(-8deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tamponne .tampon { animation: none; } }
+tr.commence td { color: var(--gris); }
+tr.commence .proba, tr.commence .nom { color: var(--gris); }
+tr.commence .piste { border-color: var(--filet); }
+.pied { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.bouton { min-height: 48px; padding: 0 20px; background: var(--case); border: 2px solid var(--encre); color: var(--encre); font: 700 17px var(--etroit); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.bouton:hover { background: var(--encre); color: #fff; }
+.vide { background: var(--case); border: 2px dashed var(--encre); padding: 28px; }
+
+/* Autres onglets */
+.texte { max-width: 70ch; }
+h2.titre { margin: 8px 0 8px; font: 800 30px/1.05 var(--etroit); text-transform: uppercase; letter-spacing: .01em; color: var(--encre); }
+.bloc { margin-bottom: 44px; }
+.bloc > p { max-width: 70ch; margin: 0 0 14px; }
+.cadre-table { background: var(--case); border: 2px solid var(--encre); padding: 12px 16px 4px; overflow-x: auto; }
+.cadre-table td { border-bottom-color: var(--filet); }
+.cadre-table tr:last-child td { border-bottom: 0; }
+.score { display: grid; grid-template-columns: minmax(92px, auto) 60px auto; gap: 10px; align-items: baseline; white-space: nowrap; padding: 2px 0; }
+.score b { font: 800 20px var(--etroit); }
+.score span { color: var(--gris); font-size: 15px; }
+.score span:first-of-type { color: var(--noir); font-weight: 600; }
+.oui { font-weight: 700; color: var(--encre); }
+.hors { color: var(--encre); font-weight: 700; }
+.chiffre { font: 700 20px var(--etroit); }
+
+@media (max-width: 860px) {
+  :root { --marge: 10px; }
+  body::before { background-position: 2px 0; background-size: 5px 34px; }
+  .cadre { padding: 0 14px 0 calc(var(--marge) + 14px); }
+  .bandeau .cadre { padding-top: 12px; }
+  h1 { font-size: 27px; margin: 0 0 4px; }
+  .sous-titre { margin-bottom: 12px; font-size: 13px; }
+  .onglets { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; margin: 0; background: var(--encre); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-top: 2px solid var(--encre-fonce); }
+  .onglets button { flex: 1; min-height: 52px; padding: 0 2px; font-size: 14px; letter-spacing: .03em; margin-left: 4px; }
+  .onglets button:first-child { margin-left: 0; }
+  main.cadre { padding-bottom: 110px; padding-top: 14px; }
+  .avis { font-size: 14px; padding: 10px 12px; margin-bottom: 14px; }
+  .avis b { font-size: 15px; }
+  .matchs button { min-width: 100px; min-height: 56px; padding: 6px 10px; }
+  .matchs .h { font-size: 19px; }
+  .filtres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 4px 0 10px; }
+  .filtres select, .filtres input[type=search] { width: 100%; }
+  .filtres .case { grid-column: 1 / -1; min-height: 40px; }
+  .cle { font-size: 13px; gap: 4px 14px; margin-bottom: 4px; }
+  .compo { grid-template-columns: 1fr; }
+  .compo > div + div { border-left: 0; border-top: 2px solid var(--encre); }
+  /* Une rangée sur téléphone : joueur et chances, la piste, puis à gauche bookmaker et value, à droite les deux cases à remplir */
+  .soir thead { position: absolute; left: -9999px; }
+  .soir tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "joueur proba" "piste piste" "bk cote" "val lab"; gap: 10px 14px; padding: 14px 0; border-bottom: 2px solid var(--filet); }
+  .soir td { border: 0; padding: 0; }
+  .soir td[colspan] { grid-column: 1 / -1; }
+  .soir .c-joueur { grid-area: joueur; }
+  .soir .c-proba { grid-area: proba; text-align: right; }
+  .soir .c-piste { grid-area: piste; }
+  .soir .c-bk { grid-area: bk; align-self: end; }
+  .soir .c-cote { grid-area: cote; }
+  .soir .c-lab { grid-area: lab; }
+  .soir .c-val { grid-area: val; align-self: end; white-space: normal; }
+  .soir td[data-l]::before { content: attr(data-l); display: block; font: 700 12px var(--etroit); letter-spacing: .12em; text-transform: uppercase; color: var(--encre); margin-bottom: 3px; }
+  .soir td input[type=text] { width: 124px; }
+  .soir .val { justify-content: flex-end; flex-direction: row-reverse; }
+  .soir .value, .soir .etat { text-align: left; }
+  .proba { font-size: 30px; }
+  h2.titre { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+<header class="bandeau"><div class="cadre">
+  <div><h1 id="titre">Buteurs NHL</h1><p class="sous-titre" id="sous-titre">Lucarne</p></div>
+  <nav class="onglets" aria-label="Pages">
+    <button data-page="soir" aria-current="page">Cette nuit</button>
+    <button data-page="scores">Scores</button>
+    <button data-page="suivi">Mes cotes</button>
+    <button data-page="bilan">Fiabilité</button>
+  </nav>
+</div></header>
+<main class="cadre">
+  <section id="verrou" hidden>
+    <form class="verrou" id="f-verrou">
+      <h2 class="titre">Lucarne est fermé</h2>
+      <p>Tape ton mot de passe pour ouvrir la nuit. Cet appareil s’en souviendra.</p>
+      <label>Mot de passe<input type="password" id="mdp" autocomplete="current-password" required></label>
+      <button class="bouton" type="submit">Ouvrir</button>
+      <p class="detail" id="etat-verrou" role="status"></p>
+    </form>
+  </section>
+  <p class="avis" id="avis" hidden></p>
+  <section id="soir">
+    <div class="matchs" id="f-match" role="group" aria-label="Filtrer par match"></div>
+    <div class="filtres">
+      <label>Trier par<select id="f-tri"><option value="p">Probabilité</option><option value="v">Value</option><option value="h">Heure du match</option></select></label>
+      <label>Joueur<input type="search" id="f-nom" placeholder="Nom"></label>
+      <label class="case"><input type="checkbox" id="f-cotes">Seulement mes cotes</label>
+    </div>
+    <p class="cle" aria-hidden="true">
+      <span><i></i>Lucarne</span>
+      <span><i class="blanc"></i>labnrv</span>
+      <span><i class="trait"></i>Ce qu’exige ta cote pour +10&nbsp;%</span>
+    </p>
+    <div class="compo" id="compo" hidden></div>
+    <table class="soir"><thead><tr><th>Joueur</th><th class="droite">Chances</th><th>0 à 60&nbsp;%</th><th>Bookmaker</th><th>Cote</th><th>labnrv</th><th class="droite">Value</th></tr></thead><tbody id="lignes"></tbody></table>
+    <div class="pied"><button class="bouton" id="plus"></button></div>
+  </section>
+  <section id="scores" hidden></section>
+  <section id="suivi" hidden></section>
+  <section id="bilan" hidden></section>
+</main>
+<script src="regles.js"></script>
+<script src="donnees.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+// En ligne, les données arrivent chiffrées (window.CHIFFRE) : la page reste fermée tant que ton mot de passe ne les a pas ouvertes.
+// Même recette que chiffrer.ps1 : PBKDF2-SHA256 sur le mot de passe, puis AES-GCM 256.
+const SEL = 'lucarne-sel-2026', CLE_OUVERTURE = 'lucarne-cle';
+const octets = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function cleDepuis(mdp, n) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(mdp), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: new TextEncoder().encode(SEL), iterations: n, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+}
+async function ouvrir(cle) {
+  const c = window.CHIFFRE, t = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: octets(c.iv) }, cle, octets(c.d)));
+  for (const l of t.split('\n')) { const m = l.match(/^window\.(DONNEES|RESULTATS)=(.*);$/); if (m) window[m[1]] = JSON.parse(m[2]); }
+}
+async function demarrer() {
+  if (!window.CHIFFRE) return lancer();
+  const nav = document.querySelector('.onglets'), montrer = () => { nav.hidden = false; $('soir').hidden = false; $('verrou').hidden = true; lancer(); };
+  nav.hidden = true; $('soir').hidden = true;
+  if (!window.crypto || !crypto.subtle) { $('verrou').hidden = false; $('etat-verrou').textContent = 'Ce navigateur ne sait pas ouvrir la page : essaie Chrome ou Safari à jour.'; return; }
+  // La clé gardée sur l’appareil évite de retaper le mot de passe ; si elle ne marche plus (mot de passe changé), on la redemande
+  try { const k = localStorage.getItem(CLE_OUVERTURE); if (k) { await ouvrir(await crypto.subtle.importKey('raw', octets(k), 'AES-GCM', true, ['decrypt'])); return montrer(); } } catch (e) { try { localStorage.removeItem(CLE_OUVERTURE); } catch (e) { } }
+  $('verrou').hidden = false; $('mdp').focus();
+  $('f-verrou').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const b = $('f-verrou').querySelector('button'); b.disabled = true; $('etat-verrou').textContent = 'Ouverture…';
+    let cle;
+    try { cle = await cleDepuis($('mdp').value, window.CHIFFRE.n); await ouvrir(cle); }
+    catch (e) { $('etat-verrou').textContent = 'Mot de passe incorrect.'; b.disabled = false; $('mdp').select(); return; }
+    try { localStorage.setItem(CLE_OUVERTURE, btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw', cle))))); } catch (e) { }
+    montrer();
+  });
+}
+
+function lancer() {
+const D = window.DONNEES, R = window.RESULTATS || {};
+function el(nom, attrs, ...enfants) {
+  const e = document.createElement(nom);
+  for (const k in attrs || {}) { const v = attrs[k]; if (v === false || v == null) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); }
+  e.append(...enfants.filter(x => x != null)); return e;
+}
+// Coche et croix du tampon, dessinées au trait
+function icone(type) {
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+  p.setAttribute('d', type === 'coche' ? 'M4.5 12.5l5 5L19.5 6.5' : type === 'alerte' ? 'M12 4.5v10M12 18v2' : 'M7 7l10 10M17 7L7 17');
+  p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', type === 'croix' ? '2' : '3.2'); p.setAttribute('stroke-linecap', 'square');
+  s.append(p); return s;
+}
+const nf = (x, d = 1) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+// Espace insécable avant % : le nombre et son signe ne se séparent jamais à la ligne
+const pct = x => nf(x) + ' %';
+const val = v => { const a = nf(100 * v); return (v > 0 && !/^0,0$/.test(a) ? '+' : '') + a.replace('-', '−') + ' %'; };
+const heure = iso => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
+const heureCourte = iso => heure(iso).replace(/h00$/, 'h').replace(/^0/, '');
+const jourFr = (j, plus = 0, opts = { day: 'numeric', month: 'long' }) => { const [a, m, d] = j.split('-').map(Number); return new Date(a, m - 1, d + plus).toLocaleDateString('fr-FR', opts); };
+const ontMarque = n => n === 0 ? 'aucun but' : n === 1 ? '1 a marqué' : n + ' ont marqué';
+const simple = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const BOOKS = ['Betclic', 'Winamax'];
+
+const CLE = 'lucarne-saisies', CLE_BK = 'lucarne-bookmaker';
+let saisies = {}, stockage = true, dernierBk = 'Betclic';
+try { saisies = JSON.parse(localStorage.getItem(CLE)) || {}; dernierBk = BOOKS.includes(localStorage.getItem(CLE_BK)) ? localStorage.getItem(CLE_BK) : 'Betclic'; } catch (e) { stockage = false; }
+function garder() { try { localStorage.setItem(CLE, JSON.stringify(saisies)); localStorage.setItem(CLE_BK, dernierBk); } catch (e) { stockage = false; avis(); } }
+
+// En ligne, la mise à jour tourne chez GitHub : pas de Mettre-a-jour.cmd à proposer
+const enLigne = location.protocol.startsWith('http');
+function avis() {
+  const t = [];
+  if (D) {
+    const fin = Math.max(...D.matchs.map(m => +new Date(m.debut))) + 3.5 * 3600e3;
+    if (Date.now() > fin) t.push(enLigne ? 'Cette soirée est terminée. La suivante et les résultats arrivent avec la prochaine mise à jour automatique (à 10h, puis toutes les 30 minutes de 17h à 4h).' : 'Cette soirée est terminée. Double-clique sur Mettre-a-jour.cmd pour charger la prochaine et les résultats.');
+    else {
+      const sans = D.matchs.filter(m => !m.ext.confirme || !m.dom.confirme).length;
+      if (sans) t.push((sans === 1 ? 'Une composition n’est' : sans + ' compositions ne sont') + ' pas encore publiée' + (sans === 1 ? '' : 's') + ' : les joueurs affichés sont ceux du dernier match, corrigés à la prochaine mise à jour.');
+      const age = (Date.now() - new Date(D.maj)) / 3600e3, proche = D.matchs.some(m => { const h = (new Date(m.debut) - Date.now()) / 3600e3; return h > 0 && h < 6; });
+      if (age > 2 && proche) t.push('Ces données ont ' + Math.floor(age) + ' heures : la mise à jour automatique n’a pas tourné. ' + (enLigne ? 'Relance-la depuis GitHub (onglet Actions, « Run workflow ») avant de jouer.' : 'Double-clique sur Mettre-a-jour.cmd avant de jouer.'));
+    }
+  }
+  if (D && !stockage) t.push(enLigne ? 'Ce navigateur ne garde pas tes cotes (navigation privée ?) : elles disparaîtront à la fermeture.' : 'Ici, tes cotes ne seront pas gardées après fermeture. Pour les garder, ouvre le site avec Mettre-a-jour.cmd.');
+  $('avis').replaceChildren(...(t.length ? [el('b', null, 'À savoir'), t.join(' ')] : [])); $('avis').hidden = !t.length;
+}
+
+function lire(s, j) {
+  const cote = lireCote(s.cote), lab = lireLabnrv(s.lab), faux = Number.isNaN(cote) || Number.isNaN(lab);
+  return { faux, fauxCote: Number.isNaN(cote), fauxLab: Number.isNaN(lab), lab: Number.isNaN(lab) ? null : lab, cote: Number.isNaN(cote) ? null : cote,
+    ...evaluer({ p: j.p, lab: Number.isNaN(lab) ? null : lab, cote: Number.isNaN(cote) ? null : cote, profond: j.prof }) };
+}
+const x60 = v => 'left:' + (100 * Math.min(Math.max(v, 0), 60) / 60) + '%';
+
+if (!D) {
+  document.querySelector('.onglets').hidden = true;
+  $('soir').replaceChildren(el('p', { class: 'vide' }, 'Aucune donnée pour l’instant. Double-clique sur Mettre-a-jour.cmd dans le dossier du site.'));
+} else {
+  const parMatch = {}; D.matchs.forEach(m => parMatch[m.id] = m);
+  const lesJoueurs = D.joueurs.map(j => { const m = parMatch[j.m], dom = m.dom.equipe === j.eq; return { ...j, match: m, dom, adv: dom ? m.ext.equipe : m.dom.equipe, prof: j.d || /^L[34]/.test(j.l) }; });
+  const duSoir = saisies[D.jour] = saisies[D.jour] || {};
+  const commence = m => Date.now() >= +new Date(m.debut);
+  const fini = m => Date.now() >= +new Date(m.debut) + 3.5 * 3600e3;
+  // Le chiffre labnrv lu automatiquement sert tant que tu n’en as pas tapé un autre
+  const labAuto = j => j.lab == null ? '' : nf(j.lab);
+  const saisie = j => { const s = duSoir[j.id]; return s ? s : { lab: labAuto(j) }; };
+  // La probabilité gardée suit les compositions jusqu’au coup d’envoi
+  lesJoueurs.forEach(j => { if (duSoir[j.id] && !commence(j.match)) { const s = duSoir[j.id]; Object.assign(s, { p: j.p, prof: j.prof, l: j.l }); if (j.lab != null && (!s.lab || s.auto)) { s.lab = labAuto(j); s.auto = true; } } });
+
+  const titre = 'Nuit du ' + jourFr(D.jour, 0, jourFr(D.jour, 0, { month: 'long' }) === jourFr(D.jour, 1, { month: 'long' }) ? { day: 'numeric' } : undefined) + ' au ' + jourFr(D.jour, 1);
+  $('titre').textContent = titre; document.title = 'Lucarne, ' + titre.toLowerCase();
+  $('sous-titre').textContent = 'Lucarne · ' + D.matchs.length + (D.matchs.length > 1 ? ' matchs' : ' match') + ' NHL · données lues le ' + new Date(D.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + heure(D.maj);
+
+  // Cases-matchs : un clic filtre la liste, « Tous » la rend entière
+  let filtre = '';
+  const matchsTries = [...D.matchs].sort((a, b) => a.debut.localeCompare(b.debut));
+  function caseMatch(m) {
+    const st = fini(m) ? ['Terminé', ''] : commence(m) ? ['Commencé', ''] : m.ext.confirme && m.dom.confirme ? ['Compo publiée', ''] : ['Compo à venir', 'attente'];
+    return el('button', { type: 'button', 'data-id': m.id, class: commence(m) ? 'fini' : null, 'aria-pressed': String(filtre === String(m.id)), onclick: () => choisir(filtre === String(m.id) ? '' : String(m.id)) },
+      el('span', { class: 'h' }, heureCourte(m.debut)), el('span', { class: 'eq' }, m.ext.equipe + ' à ' + m.dom.equipe), el('span', { class: 'st ' + st[1] }, st[0]));
+  }
+  function casesMatchs() {
+    $('f-match').replaceChildren(el('button', { type: 'button', 'aria-pressed': String(!filtre), onclick: () => choisir('') }, el('span', { class: 'h' }, 'Tous'), el('span', { class: 'eq' }, D.matchs.length + ' matchs'), el('span', { class: 'st' }, D.joueurs.length + ' joueurs')), ...matchsTries.map(caseMatch));
+  }
+  function choisir(id) { filtre = id; casesMatchs(); afficher(); }
+  casesMatchs();
+
+  let tout = false;
+  function ligne(j) {
+    const s = saisie(j), tard = commence(j.match);
+    const piste = el('span', { class: 'piste', 'aria-hidden': 'true' }), multi = el('div', { class: 'multi' }), cVal = el('td', { class: 'droite c-val' }), tr = el('tr');
+    const meta = () => ({ nom: j.nom, eq: j.eq, adv: j.adv, dom: j.dom, p: j.p, prof: j.prof, l: j.l });
+    const nouvelle = () => duSoir[j.id] = duSoir[j.id] || { lab: labAuto(j), auto: j.lab != null };
+    const champ = (cle, libelle, ex, classe) => el('input', { type: 'text', class: classe, inputmode: 'decimal', autocomplete: 'off', value: s[cle] || '', placeholder: ex, disabled: tard, 'aria-label': libelle + ' pour ' + j.nom, onchange: e => { if (!e.target.value) e.target.value = saisie(j)[cle] || ''; }, oninput: e => {
+      const n = nouvelle(); n[cle] = e.target.value.trim(); if (cle === 'lab') n.auto = false;
+      if (cle === 'cote' && !n.bk) n.bk = dernierBk;
+      Object.assign(n, meta());
+      if (!n.cote && (!n.lab || n.auto)) delete duSoir[j.id];
+      garder(); maj();
+    } });
+    const iCote = champ('cote', 'Cote', '', null), iLab = champ('lab', 'Chiffre labnrv', '%', 'lab');
+    // Bookmaker : deux cases, une seule cochée
+    const bk = el('div', { class: 'bk', role: 'radiogroup', 'aria-label': 'Bookmaker pour ' + j.nom });
+    function cases() {
+      const choisi = saisie(j).bk || dernierBk;
+      bk.replaceChildren(...BOOKS.map(b => el('button', { type: 'button', role: 'radio', 'aria-checked': String(b === choisi), disabled: tard, onclick: () => {
+        dernierBk = b; const n = nouvelle(); n.bk = b; Object.assign(n, meta());
+        if (!n.cote && (!n.lab || n.auto)) delete duSoir[j.id];
+        garder(); cases();
+      } }, b)));
+    }
+    cases();
+    let avant = null;
+    function maj() {
+      const e = lire(saisie(j), j);
+      iCote.setAttribute('aria-invalid', e.fauxCote); iLab.setAttribute('aria-invalid', e.fauxLab);
+      const lien = e.lab != null ? el('i', { class: 'lien', style: x60(Math.min(e.lab, j.p)) + ';width:' + (100 * Math.abs(Math.min(e.lab, 60) - Math.min(j.p, 60)) / 60) + '%' }) : null;
+      piste.replaceChildren(...[lien, e.cote && el('i', { class: 'seuil', style: x60(110 / e.cote) }), e.lab != null && el('i', { class: 'palet lab', style: x60(e.lab) }), el('i', { class: 'palet', style: x60(j.p) })].filter(Boolean));
+      multi.replaceChildren(...[2, 3].map(n => {
+        const q = evaluer({ p: auMoins(j.p, n), lab: e.lab == null ? null : auMoins(e.lab, n), profond: j.prof });
+        return el('span', { class: 'detail' }, n + ' buts et + : ', el('b', null, q.p < 0.1 ? 'moins de 0,1 %' : pct(q.p)), q.p < 0.1 ? null : ', min. ' + nf(Math.ceil(q.coteMin * 10 - 1e-6) / 10));
+      }));
+      const etat = e.faux ? 'erreur' : e.etat;
+      tr.className = etat + (tard ? ' commence' : '') + (avant !== null && avant !== etat && (etat === 'dessus' || etat === 'seul') ? ' tamponne' : '');
+      avant = etat;
+      const detail = e.faux ? (e.fauxCote ? 'Cote illisible, exemple 4,70' : 'labnrv illisible, exemple 21') : tard ? 'Match commencé' : e.value == null ? 'cote minimum pour +10 %' : ETATS[e.etat];
+      // Coche pleine : au-dessus du seuil ; point d’exclamation : au-dessus mais à vérifier ; croix : sous le seuil ou illisible
+      const marque = e.faux || etat === 'sous' ? icone('croix') : etat === 'desaccord' || etat === 'fragile' ? icone('alerte') : e.value != null ? icone('coche') : null;
+      cVal.replaceChildren(el('div', { class: 'val' }, el('div', null, el('span', { class: 'value' }, e.value == null ? nf(Math.ceil(e.coteMin * 100 - 1e-6) / 100, 2) : val(e.value)), el('span', { class: 'etat' }, detail)), el('span', { class: 'tampon', 'aria-hidden': 'true' }, marque)));
+    }
+    maj();
+    const forme = j.b + (j.b > 1 ? ' buts' : ' but') + ' en ' + j.mj + (j.mj > 1 ? ' matchs' : ' match') + (j.b5 ? ', dont ' + j.b5 + ' sur les 5 derniers' : '');
+    tr.append(el('td', { class: 'c-joueur' }, el('span', { class: 'nom' }, j.nom), el('span', { class: 'detail' }, j.eq + (j.dom ? ' reçoit ' : ' à ') + j.adv + ' · ' + heureCourte(j.match.debut) + (j.l ? ' · ' + j.l : '')), el('span', { class: 'detail' }, forme)),
+      el('td', { class: 'droite c-proba' }, el('span', { class: 'proba' }, pct(j.p))),
+      el('td', { class: 'c-piste' }, piste, el('span', { class: 'graduation', 'aria-hidden': 'true' }, ...['0', '10', '20', '30', '40', '50', '60'].map(t => el('span', null, t))), multi),
+      el('td', { class: 'c-bk', 'data-l': 'Bookmaker' }, bk), el('td', { class: 'c-cote', 'data-l': 'Cote' }, iCote), el('td', { class: 'c-lab', 'data-l': 'labnrv' }, iLab), cVal);
+    return tr;
+  }
+  function afficher() {
+    const fm = filtre, q = simple($('f-nom').value.trim()), tri = $('f-tri').value;
+    let l = lesJoueurs.filter(j => (!fm || String(j.m) === fm) && (!q || simple(j.nom).includes(q)) && (!$('f-cotes').checked || saisie(j).cote));
+    const v = new Map(l.map(j => [j, lire(saisie(j), j).value]));
+    l.sort((a, b) => commence(a.match) - commence(b.match) || (tri === 'v' ? (v.get(b) ?? -9) - (v.get(a) ?? -9) : tri === 'h' ? a.match.debut.localeCompare(b.match.debut) : 0) || b.p - a.p);
+    const total = l.length; if (!tout && !fm && !q) l = l.slice(0, 40);
+    $('lignes').replaceChildren(...(l.length ? l.map(ligne) : [el('tr', null, el('td', { colspan: 7 }, el('p', { class: 'vide' }, $('f-cotes').checked ? 'Aucune cote saisie pour cette nuit.' : 'Aucun joueur aligné ne porte ce nom.')))]));
+    $('plus').hidden = l.length >= total; $('plus').textContent = 'Afficher les ' + (total - l.length) + ' autres joueurs';
+    const m = parMatch[fm]; $('compo').hidden = !m;
+    if (m) $('compo').replaceChildren(...[m.ext, m.dom].map(e => el('div', null, el('h2', null, e.equipe + (e === m.dom ? ' · domicile' : ' · extérieur')), el('p', null, 'Gardien : ' + (e.gardien || 'non annoncé')), el('p', null, e.confirme ? 'Absents : ' + (e.absents || 'aucun annoncé') : 'Composition non publiée, joueurs du dernier match'), e.inconnus.length ? el('p', null, 'Non reconnu dans la composition : ' + e.inconnus.join(', ')) : null)), m.lien ? el('p', { class: 'lien' }, el('a', { href: m.lien, target: '_blank', rel: 'noopener' }, 'Lire l’avant-match sur NHL.com')) : '');
+  }
+  ['f-tri', 'f-cotes'].forEach(i => $(i).addEventListener('change', afficher));
+  $('f-nom').addEventListener('input', afficher);
+  $('plus').addEventListener('click', () => { tout = true; afficher(); });
+  afficher();
+
+  // Scores exacts : le vainqueur est nommé en premier, pour ne pas confondre domicile et extérieur
+  function scores() {
+    const nom = (m, s) => s.d === s.e ? 'Nul ' + s.d + '-' + s.e : s.d > s.e ? m.dom.equipe + ' ' + s.d + '-' + s.e : m.ext.equipe + ' ' + s.e + '-' + s.d;
+    const liste = (m, l) => l && l.length ? l.map(s => el('div', { class: 'score' }, el('b', null, nom(m, s)), el('span', null, pct(s.p)), el('span', null, 'cote min. ' + nf(Math.ceil(1100 / s.p) / 10, 1)))) : ['Pas assez de données'];
+    const tri = [...D.matchs].sort((a, b) => commence(a) - commence(b) || a.debut.localeCompare(b.debut));
+    const bs = D.bilan && D.bilan.scores, constat = bs && bs.matchs ? 'Depuis le ' + jourFr(D.bilan.depuis) + ', le premier score final de la liste est sorti ' + bs.final[0].reel + ' fois sur ' + bs.matchs + ' matchs, pour ' + nf(bs.final[0].prevu) + ' prévues.' : 'Même le premier score de la liste ne sort qu’environ 1 fois sur 15.';
+    $('scores').replaceChildren(el('div', { class: 'bloc' }, el('h2', { class: 'titre' }, 'Les scores les plus probables'),
+      el('p', null, constat + ' « Score final » compte la prolongation, « Après 60 minutes » non : vérifie lequel propose ton bookmaker.'),
+      el('div', { class: 'cadre-table' }, el('table', null, el('thead', null, el('tr', null, ...['Match', 'Buts attendus', 'Score final', 'Après 60 minutes'].map(t => el('th', null, t)))),
+        el('tbody', null, ...tri.map(m => el('tr', { class: commence(m) ? 'commence' : null }, el('td', null, el('span', { class: 'nom' }, m.ext.equipe + ' à ' + m.dom.equipe), el('span', { class: 'detail' }, commence(m) ? 'Match commencé' : heureCourte(m.debut))),
+          el('td', null, m.dom.buts ? el('span', { class: 'detail' }, m.dom.equipe + ' ' + nf(m.dom.buts)) : '', m.ext.buts ? el('span', { class: 'detail' }, m.ext.equipe + ' ' + nf(m.ext.buts)) : ''),
+          el('td', null, ...liste(m, m.final)), el('td', null, ...liste(m, m.fin60)))))))));
+  }
+
+  // Mes cotes : toutes les soirées, avec le résultat dès que les stats officielles sont là
+  function suivi() {
+    const l = [];
+    for (const jour of Object.keys(saisies).sort().reverse()) for (const id in saisies[jour]) {
+      const s = saisies[jour][id]; if (!s.cote) continue;
+      const e = lire(s, s); if (e.faux) continue;
+      const r = R[jour]; l.push({ jour, s, e, bk: s.bk || 'Betclic', buts: !r ? null : id in r ? r[id] : -1 });
+    }
+    const res = x => x.buts == null ? 'En attente' : x.buts < 0 ? 'N’a pas joué' : x.buts ? 'A marqué' : 'Pas de but';
+    if (!l.length) return $('suivi').replaceChildren(el('p', { class: 'vide' }, 'Tape une cote dans « Cette nuit » : le joueur apparaîtra ici, puis son résultat après la mise à jour qui suit le match.'));
+    const finis = l.filter(x => x.buts >= 0 && x.buts != null), sur = finis.filter(x => x.e.etat === 'dessus' || x.e.etat === 'seul');
+    const phrase = g => g.length + (g.length > 1 ? ' joueurs, ' : ' joueur, ') + ontMarque(g.filter(x => x.buts > 0).length) + ' (' + nf(g.reduce((a, x) => a + x.e.p / 100, 0)) + ' attendus)';
+    const copie = el('button', { class: 'bouton', onclick: async () => {
+      const t = ['| Date | Joueur | Match | Lucarne | labnrv | P estimée | Bookmaker | Cote | Value | Pari ? | Résultat |', '|---|---|---|---|---|---|---|---|---|---|---|', ...l.map(x => `| ${x.jour} | ${x.s.nom} | ${x.s.dom ? x.s.adv + '@' + x.s.eq : x.s.eq + '@' + x.s.adv} | ${pct(x.s.p)} | ${x.e.lab == null ? '' : pct(x.e.lab)} | ${pct(x.e.p)} | ${x.bk} | ${nf(x.e.cote, 2)} | ${val(x.e.value)} | | ${x.buts == null ? '' : res(x)} |`)].join('\n').replace(/ /g, ' ');
+      try { await navigator.clipboard.writeText(t); } catch (e) { const z = el('textarea'); z.value = t; document.body.append(z); z.select(); document.execCommand('copy'); z.remove(); }
+      copie.textContent = 'Tableau copié';
+    } }, 'Copier pour le journal');
+    $('suivi').replaceChildren(el('div', { class: 'bloc' }, el('h2', { class: 'titre' }, 'Les cotes que tu as tapées'), finis.length ? el('p', null, 'Au total : ' + phrase(finis) + '. ' + (sur.length ? 'Au-dessus du seuil : ' + phrase(sur) + '.' : 'Aucune n’était au-dessus du seuil.')) : el('p', null, 'Les résultats arrivent avec la mise à jour qui suit les matchs.'),
+      el('div', { class: 'cadre-table' }, el('table', null, el('thead', null, el('tr', null, ...['Nuit du', 'Joueur', 'Bookmaker', 'Cote', 'Chances', 'Value', 'Résultat'].map(t => el('th', null, t)))),
+        el('tbody', null, ...l.map(x => el('tr', { class: x.e.etat }, el('td', null, jourFr(x.jour)), el('td', null, el('span', { class: 'nom' }, x.s.nom), el('span', { class: 'detail' }, x.s.eq + (x.s.dom ? ' reçoit ' : ' à ') + x.s.adv)), el('td', null, x.bk), el('td', { class: 'chiffre' }, nf(x.e.cote, 2)), el('td', null, pct(x.e.p)), el('td', null, el('span', { class: 'value', style: 'text-align:left' }, val(x.e.value)), el('span', { class: 'etat', style: 'text-align:left' }, ETATS[x.e.etat])), el('td', { class: x.buts > 0 ? 'oui' : null }, res(x)))))))), el('div', { class: 'pied' }, copie));
+  }
+
+  function bilan() {
+    const b = D.bilan, piste = (prevu, reel) => el('span', { class: 'piste', 'aria-hidden': 'true' }, el('i', { class: 'palet lab', style: x60(reel) }), el('i', { class: 'palet', style: x60(prevu) }));
+    const t1 = b.cas ? el('div', { class: 'bloc' }, el('h2', { class: 'titre' }, 'Quand le modèle dit 30 %, marquent-ils 3 fois sur 10 ?'),
+      el('p', null, 'Depuis le ' + jourFr(b.depuis) + ' : ' + b.prevus + ' buteurs attendus, ' + b.reels + ' réels. Point noir : la prévision ; rond blanc : la réalité. Cela dit si les pourcentages sont justes, pas si le modèle bat les cotes.'),
+      el('div', { class: 'cadre-table' }, el('table', null, el('thead', null, el('tr', null, ...['Chances annoncées', 'Cas', 'Prévu', 'Réel', '0 à 60 %'].map(t => el('th', null, t)))),
+        el('tbody', null, ...b.tranches.map(t => el('tr', null, el('td', null, t.nom), el('td', null, nf(t.n, 0)), el('td', { class: 'chiffre' }, pct(t.prevu)), el('td', { class: 'chiffre' }, pct(t.reel)), el('td', { style: 'min-width:200px' }, piste(t.prevu, t.reel)))))))) : el('p', null, 'Pas encore assez de matchs cette saison pour juger le modèle.');
+    // Scores exacts : « normal entre » = prévu ± 2 écarts-types, pour ne pas lire du hasard comme un défaut
+    const s = b.scores, rang = ['1er de la liste', '2e', '3e'], fois = x => nf(x, Number.isInteger(x) ? 0 : 1) + ' fois';
+    const ligneS = (libelle, prevu, reel, fort) => {
+      const e = 2 * Math.sqrt(prevu * (1 - prevu / s.matchs)), a = Math.max(0, Math.round(prevu - e)), z = Math.round(prevu + e), hors = reel < a || reel > z;
+      return el('tr', null, el('td', null, fort ? el('b', null, libelle) : libelle), el('td', null, el('span', { class: 'chiffre' }, fois(prevu)), el('span', { class: 'detail' }, pct(100 * prevu / s.matchs) + ' des matchs')),
+        el('td', { class: hors ? 'hors' : null }, el('span', { class: 'chiffre' }, fois(reel)), el('span', { class: 'detail' }, pct(100 * reel / s.matchs) + ' des matchs')), el('td', null, a + ' à ' + z, hors ? el('span', { class: 'detail hors' }, 'Écart à surveiller') : null));
+    };
+    const groupe = (titre, l) => [...l.map((x, k) => ligneS(titre + ', ' + rang[k], x.prevu, x.reel)), ligneS(titre + ', un des 3', l.reduce((a, x) => a + x.prevu, 0), l.reduce((a, x) => a + x.reel, 0), true)];
+    const t3 = s && s.matchs ? el('div', { class: 'bloc' }, el('h2', { class: 'titre' }, 'Les scores exacts sortent-ils aussi souvent que prévu ?'),
+      el('p', null, s.matchs + ' matchs depuis le ' + jourFr(b.depuis) + ', chacun prévu avec les seuls matchs d’avant. Tant que le réel reste dans la fourchette « normal », l’écart peut venir du hasard.'),
+      el('div', { class: 'cadre-table' }, el('table', null, el('thead', null, el('tr', null, ...['Score affiché', 'Prévu', 'Réel', 'Normal entre'].map(t => el('th', null, t)))),
+        el('tbody', null, ...groupe('Score final', s.final), ...groupe('Après 60 minutes', s.fin60), ligneS('Match nul après 60 minutes (prolongation ou tirs au but)', s.nulsPrevus, s.nulsReels, true))))) : null;
+    const v = D.veille, att = v.joueurs.reduce((a, j) => a + j.p / 100, 0);
+    const t2 = v.date ? el('div', { class: 'bloc' }, el('h2', { class: 'titre' }, 'Les ' + v.joueurs.length + ' favoris du ' + jourFr(v.date)), el('p', null, ontMarque(v.joueurs.filter(j => j.buts).length) + ', ' + nf(att) + ' attendus.'),
+      el('div', { class: 'cadre-table' }, el('table', null, el('thead', null, el('tr', null, ...['Joueur', 'Chances', 'Résultat'].map(t => el('th', null, t)))), el('tbody', null, ...v.joueurs.map(j => el('tr', null, el('td', null, el('span', { class: 'nom' }, j.nom), el('span', { class: 'detail' }, j.eq + ' contre ' + j.adv)), el('td', { class: 'chiffre' }, pct(j.p)), el('td', { class: j.buts ? 'oui' : null }, j.buts ? (j.buts > 1 ? j.buts + ' buts' : '1 but') : 'Pas de but'))))))) : null;
+    $('bilan').replaceChildren(...[t1, t3, t2].filter(Boolean));
+  }
+  document.querySelectorAll('.onglets button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.onglets button').forEach(o => { const on = o === b; on ? o.setAttribute('aria-current', 'page') : o.removeAttribute('aria-current'); $(o.dataset.page).hidden = !on; });
+    if (b.dataset.page === 'scores') scores(); if (b.dataset.page === 'suivi') suivi(); if (b.dataset.page === 'bilan') bilan();
+    scrollTo(0, 0);
+  }));
+  // Au coup d’envoi, les joueurs du match passent en bas et leurs cases se ferment
+  let nb = D.matchs.filter(commence).length;
+  setInterval(() => { const n = D.matchs.filter(commence).length; avis(); if (n !== nb) { nb = n; casesMatchs(); afficher(); } }, 30000);
+
+  // Recharge la page quand la mise à jour automatique a écrit de nouvelles données, sans perdre ta place.
+  // En ligne, chaque publication chiffre avec un nouvel iv : c’est lui qui signale le changement.
+  const marque = () => window.CHIFFRE ? window.CHIFFRE.iv : window.DONNEES.maj, depart = marque();
+  const etat =() => ({ page: document.querySelector('.onglets [aria-current]').dataset.page, match: filtre, tri: $('f-tri').value, nom: $('f-nom').value, cotes: $('f-cotes').checked, tout, y: scrollY, jour: D.jour });
+  try {
+    const e = JSON.parse(sessionStorage.getItem('lucarne-etat')); sessionStorage.removeItem('lucarne-etat');
+    if (e) {
+      if (e.jour === D.jour && parMatch[e.match]) filtre = e.match;
+      $('f-tri').value = e.tri; $('f-nom').value = e.nom; $('f-cotes').checked = e.cotes; tout = e.tout; casesMatchs(); afficher();
+      document.querySelector('[data-page=' + e.page + ']').click(); scrollTo(0, e.y);
+    }
+  } catch (e) { }
+  setInterval(() => {
+    const s = el('script', { src: 'donnees.js?' + Date.now() });
+    s.onerror = () => s.remove();
+    s.onload = () => {
+      s.remove();
+      if (marque() === depart || document.activeElement.matches('input[type=text], input[type=search]')) return;
+      try { sessionStorage.setItem('lucarne-etat', JSON.stringify(etat())); } catch (e) { }
+      location.reload();
+    };
+    document.head.append(s);
+  }, 120000);
+}
+avis();
+}
+demarrer();
+</script>
+</body>
+</html>
