@@ -9,7 +9,8 @@ $utf8 = New-Object Text.UTF8Encoding $false
 $clair = Join-Path $ici 'cotes-betclic.txt'; $chiffre = Join-Path $ici 'cotes-betclic.chiffre'
 
 function Get-Cles([string]$texte) {
-  $k = [Convert]::FromBase64String($texte.Trim())
+  # Ne garde que les caractères base64 : un BOM ou un retour à la ligne peut se glisser dans le secret
+  $k = [Convert]::FromBase64String(($texte -replace '[^A-Za-z0-9+/=]', ''))
   if ($k.Length -ne 64) { throw 'Clé des cotes invalide (64 octets attendus).' }
   @{ Aes = [byte[]]$k[0..31]; Mac = [byte[]]$k[32..63] }
 }
