@@ -17,3 +17,5 @@ mot-de-passe.ps1
 tests.html
 # Cotes Betclic relevées dans le navigateur : restent sur le PC
 cotes-betclic.txt
+# Clé de chiffrement des cotes (copie du secret LUCARNE_COTES_CLE) : reste sur le PC
+cle-cotes.txt

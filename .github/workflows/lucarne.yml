@@ -38,6 +38,13 @@ jobs:
           key: stats-${{ github.run_id }}
           restore-keys: stats-
 
+      # Cotes Betclic relevées sur le PC et envoyées chiffrées (clé : secret LUCARNE_COTES_CLE). Sans elles, le site sort sans cotes.
+      - name: Cotes Betclic
+        shell: pwsh
+        env:
+          LUCARNE_COTES_CLE: ${{ secrets.LUCARNE_COTES_CLE }}
+        run: ./cotes-chiffrees.ps1 -Ouvrir
+
       - name: Calcul des probabilités
         shell: pwsh
         run: |
