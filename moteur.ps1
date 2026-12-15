@@ -139,6 +139,28 @@ if (Test-Path $fl) {
   }
 }
 
+# Cotes Betclic de la soirée (facultatif, relevées dans le navigateur) : 1re ligne = date et heure de lecture, puis Nom;buteur;2 buts ou plus
+$bc = @{}; $bcInit = @{}; $bcLu = $null; $bcVus = @{}; $fb = Join-Path $ici 'cotes-betclic.txt'
+function Read-Cote([string]$s) { if ($s -and $s.Trim()) { [double]::Parse($s.Trim().Replace(',', '.'), $ci) } else { $null } }
+if (Test-Path $fb) {
+  $x = @([IO.File]::ReadAllLines($fb, $utf8))
+  $tete = if ($x.Count) { $x[0].Trim() -split '\s+', 2 } else { @('') }
+  if ($tete[0] -eq $Jour) {
+    $bcLu = if ($tete.Count -gt 1) { $tete[1] } else { $null }
+    foreach ($y in ($x | Select-Object -Skip 1 | Where-Object { $_ -match ';' })) {
+      $c = $y.Split(';'); $k = Get-Cle $c[0]
+      $bc[$k] = @{ Un = (Read-Cote $c[1]); Deux = $(if ($c.Count -gt 2) { Read-Cote $c[2] } else { $null }); Nom = $c[0].Trim() }
+      if ($k.Contains(' ')) { $ki = $k.Substring(0, 1) + '|' + $k.Substring($k.IndexOf(' ') + 1); if ($bcInit.ContainsKey($ki)) { $bcInit[$ki] = $null } else { $bcInit[$ki] = $k } }
+    }
+  }
+}
+# Même nom, sinon même initiale et même nom de famille (Betclic écrit parfois le prénom autrement)
+function Find-Cote([string]$nom) {
+  $k = Get-Cle $nom
+  if (-not $bc.ContainsKey($k) -and $k.Contains(' ')) { $alt = $bcInit[$k.Substring(0, 1) + '|' + $k.Substring($k.IndexOf(' ') + 1)]; if ($alt) { $k = $alt } }
+  if ($bc.ContainsKey($k)) { $bcVus[$k] = $true; $bc[$k] }
+}
+
 # 5. Compositions annoncées
 $en = [Globalization.CultureInfo]::GetCultureInfo('en-US')
 $sortieMatchs = @(); $joueurs = New-Object 'System.Collections.Generic.List[object]'
@@ -197,7 +219,8 @@ foreach ($g in $matchs) {
     foreach ($v in $trouve.Values) {
       $p = $m.Projeter($v.O.Id, $v.O.Def, $cotes[$c].Adv, $cotes[$c].Dom)
       $buts -= [math]::Log(1 - $p.P)
-      $joueurs.Add([ordered]@{id = $v.O.Id; nom = $v.O.Nom; eq = $eq; m = $g.id; l = $v.L; d = [bool]$v.O.Def; p = [math]::Round(100 * $p.P, 1); toi = [math]::Round($p.Toi, 1); t = [math]::Round($p.Tirs, 1); b = $p.Buts; mj = $p.Matchs; b5 = $p.Buts5; lab = $lab[(Get-Cle $v.O.Nom)] })
+      $cb = Find-Cote $v.O.Nom
+      $joueurs.Add([ordered]@{id = $v.O.Id; nom = $v.O.Nom; eq = $eq; m = $g.id; l = $v.L; d = [bool]$v.O.Def; p = [math]::Round(100 * $p.P, 1); toi = [math]::Round($p.Toi, 1); t = [math]::Round($p.Tirs, 1); b = $p.Buts; mj = $p.Matchs; b5 = $p.Buts5; lab = $lab[(Get-Cle $v.O.Nom)]; bc = $cb.Un; bc2 = $cb.Deux })
     }
     # Joueur non reconnu dans la composition : compté comme un débutant moyen à son poste
     $defs = @($trouve.Values | Where-Object { $_.O.Def }).Count
@@ -213,8 +236,13 @@ foreach ($g in $matchs) {
   $sortieMatchs += [ordered]@{id = $g.id; debut = $g.startTimeUTC; ext = $infos[0]; dom = $infos[1]; lien = $lien; final = @($scores[$true]); fin60 = @($scores[$false]) }
 }
 
+if ($bc.Count) {
+  $seuls = @($bc.Keys | Where-Object { -not $bcVus[$_] } | ForEach-Object { $bc[$_].Nom })
+  Write-Host "Cotes Betclic ($bcLu) : $($bcVus.Count) joueurs sur $($bc.Count) retrouvés$(if ($seuls.Count) { ' ; absents des compositions : ' + ($seuls -join ', ') })"
+}
 $d = [ordered]@{
   jour = $Jour; maj = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); matchs = $sortieMatchs; joueurs = $joueurs.ToArray()
+  cotes = $(if ($bcVus.Count) { [ordered]@{ bk = 'Betclic'; lu = $bcLu } } else { $null })
   bilan = [ordered]@{depuis = $debut; cas = $m.Cas; prevus = [math]::Round($m.ButeursPrevus); reels = $m.ButeursReels
     tranches = @($m.Bilan | ForEach-Object { [ordered]@{nom = $_.Nom; n = $_.N; prevu = [math]::Round(100 * $_.Prevu, 1); reel = [math]::Round(100 * $_.Reel, 1) } })
     scores = [ordered]@{matchs = $m.Exacts.Matchs; nulsPrevus = [math]::Round($m.Exacts.NulsPrevus, 1); nulsReels = $m.Exacts.NulsReels

@@ -114,9 +114,10 @@ td input:disabled { background: var(--pale); border-color: var(--filet); color: 
 .tampon svg { width: 30px; height: 30px; }
 .value { display: block; font: 800 22px/1 var(--etroit); text-align: right; }
 .etat { display: block; font-size: 13px; color: var(--gris); text-align: right; margin-top: 3px; }
-.dessus .tampon, .seul .tampon { background: var(--encre); color: #fff; }
-.dessus .value, .seul .value { color: var(--encre); }
-.desaccord .etat, .fragile .etat, .erreur .etat { color: var(--encre); font-weight: 600; }
+.c-cote .detail { font-size: 12px; margin-top: 3px; white-space: nowrap; }
+.tente .tampon { background: var(--encre); color: #fff; }
+.tente .value { color: var(--encre); }
+.limite .etat, .erreur .etat { color: var(--encre); font-weight: 600; }
 .sans-cote .tampon { border-style: dashed; }
 .tamponne .tampon { animation: tampon var(--vite) both; }
 @keyframes tampon { from { transform: scale(1.35) rotate(-8deg); opacity: 0; } }
@@ -218,7 +219,7 @@ h2.titre { margin: 8px 0 8px; font: 800 30px/1.05 var(--etroit); text-transform:
     <p class="cle" aria-hidden="true">
       <span><i></i>Lucarne</span>
       <span><i class="blanc"></i>labnrv</span>
-      <span><i class="trait"></i>Ce qu’exige ta cote pour +10&nbsp;%</span>
+      <span><i class="trait"></i>Chances que suppose la cote</span>
     </p>
     <div class="compo" id="compo" hidden></div>
     <table class="soir"><thead><tr><th>Joueur</th><th class="droite">Chances</th><th>0 à 60&nbsp;%</th><th>Bookmaker</th><th>Cote</th><th>labnrv</th><th class="droite">Value</th></tr></thead><tbody id="lignes"></tbody></table>
@@ -330,13 +331,20 @@ if (!D) {
   const fini = m => Date.now() >= +new Date(m.debut) + 3.5 * 3600e3;
   // Le chiffre labnrv lu automatiquement sert tant que tu n’en as pas tapé un autre
   const labAuto = j => j.lab == null ? '' : nf(j.lab);
-  const saisie = j => { const s = duSoir[j.id]; return s ? s : { lab: labAuto(j) }; };
+  // De même pour la cote Betclic relevée, tant que tu n’as pas tapé de cote ni choisi Winamax
+  const coteAuto = j => j.bc ? nf(j.bc, 2) : '';
+  const saisie = j => {
+    const s = duSoir[j.id];
+    if (!s) return { lab: labAuto(j), cote: coteAuto(j), bk: j.bc ? 'Betclic' : undefined, coteAuto: !!j.bc };
+    if (!s.cote && j.bc && (s.bk || 'Betclic') === 'Betclic') return { ...s, cote: coteAuto(j), bk: 'Betclic', coteAuto: true };
+    return s;
+  };
   // La probabilité gardée suit les compositions jusqu’au coup d’envoi
   lesJoueurs.forEach(j => { if (duSoir[j.id] && !commence(j.match)) { const s = duSoir[j.id]; Object.assign(s, { p: j.p, prof: j.prof, l: j.l }); if (j.lab != null && (!s.lab || s.auto)) { s.lab = labAuto(j); s.auto = true; } } });
 
   const titre = 'Nuit du ' + jourFr(D.jour, 0, jourFr(D.jour, 0, { month: 'long' }) === jourFr(D.jour, 1, { month: 'long' }) ? { day: 'numeric' } : undefined) + ' au ' + jourFr(D.jour, 1);
   $('titre').textContent = titre; document.title = 'Lucarne, ' + titre.toLowerCase();
-  $('sous-titre').textContent = 'Lucarne · ' + D.matchs.length + (D.matchs.length > 1 ? ' matchs' : ' match') + ' NHL · données lues le ' + new Date(D.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + heure(D.maj);
+  $('sous-titre').textContent = 'Lucarne · ' + D.matchs.length + (D.matchs.length > 1 ? ' matchs' : ' match') + ' NHL · données lues le ' + new Date(D.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + heure(D.maj) + (D.cotes ? ' · cotes Betclic relevées' + (D.cotes.lu ? ' à ' + D.cotes.lu : '') : '');
 
   // Cases-matchs : un clic filtre la liste, « Tous » la rend entière
   let filtre = '';
@@ -359,40 +367,46 @@ if (!D) {
     const meta = () => ({ nom: j.nom, eq: j.eq, adv: j.adv, dom: j.dom, p: j.p, prof: j.prof, l: j.l });
     const nouvelle = () => duSoir[j.id] = duSoir[j.id] || { lab: labAuto(j), auto: j.lab != null };
     const champ = (cle, libelle, ex, classe) => el('input', { type: 'text', class: classe, inputmode: 'decimal', autocomplete: 'off', value: s[cle] || '', placeholder: ex, disabled: tard, 'aria-label': libelle + ' pour ' + j.nom, onchange: e => { if (!e.target.value) e.target.value = saisie(j)[cle] || ''; }, oninput: e => {
+      const bkAvant = saisie(j).bk || dernierBk;
       const n = nouvelle(); n[cle] = e.target.value.trim(); if (cle === 'lab') n.auto = false;
-      if (cle === 'cote' && !n.bk) n.bk = dernierBk;
+      if (cle === 'cote' && !n.bk) n.bk = bkAvant;
       Object.assign(n, meta());
-      if (!n.cote && (!n.lab || n.auto)) delete duSoir[j.id];
-      garder(); maj();
+      if (!n.cote && (!n.lab || n.auto) && (n.bk !== 'Winamax' || !j.bc)) delete duSoir[j.id];
+      garder(); cases(); maj();
     } });
     const iCote = champ('cote', 'Cote', '', null), iLab = champ('lab', 'Chiffre labnrv', '%', 'lab');
+    const releve = el('span', { class: 'detail' });
     // Bookmaker : deux cases, une seule cochée
     const bk = el('div', { class: 'bk', role: 'radiogroup', 'aria-label': 'Bookmaker pour ' + j.nom });
     function cases() {
       const choisi = saisie(j).bk || dernierBk;
       bk.replaceChildren(...BOOKS.map(b => el('button', { type: 'button', role: 'radio', 'aria-checked': String(b === choisi), disabled: tard, onclick: () => {
         dernierBk = b; const n = nouvelle(); n.bk = b; Object.assign(n, meta());
-        if (!n.cote && (!n.lab || n.auto)) delete duSoir[j.id];
-        garder(); cases();
+        // Winamax choisi sur une cote Betclic relevée : on garde le choix, la case cote se vide
+        if (!n.cote && (!n.lab || n.auto) && (n.bk === 'Betclic' || !j.bc)) delete duSoir[j.id];
+        garder(); cases(); iCote.value = saisie(j).cote || ''; maj();
       } }, b)));
     }
     cases();
     let avant = null;
     function maj() {
-      const e = lire(saisie(j), j);
+      const s = saisie(j), e = lire(s, j);
       iCote.setAttribute('aria-invalid', e.fauxCote); iLab.setAttribute('aria-invalid', e.fauxLab);
+      releve.textContent = s.coteAuto ? 'Betclic' + (D.cotes && D.cotes.lu ? ', ' + D.cotes.lu : '') : ''; releve.hidden = !s.coteAuto;
       const lien = e.lab != null ? el('i', { class: 'lien', style: x60(Math.min(e.lab, j.p)) + ';width:' + (100 * Math.abs(Math.min(e.lab, 60) - Math.min(j.p, 60)) / 60) + '%' }) : null;
-      piste.replaceChildren(...[lien, e.cote && el('i', { class: 'seuil', style: x60(110 / e.cote) }), e.lab != null && el('i', { class: 'palet lab', style: x60(e.lab) }), el('i', { class: 'palet', style: x60(j.p) })].filter(Boolean));
+      piste.replaceChildren(...[lien, e.cote && el('i', { class: 'seuil', style: x60(100 / e.cote) }), e.lab != null && el('i', { class: 'palet lab', style: x60(e.lab) }), el('i', { class: 'palet', style: x60(j.p) })].filter(Boolean));
+      // 2 buts et plus : verdict sur la cote Betclic relevée, sinon la cote dès laquelle ça se tente
       multi.replaceChildren(...[2, 3].map(n => {
-        const q = evaluer({ p: auMoins(j.p, n), lab: e.lab == null ? null : auMoins(e.lab, n), profond: j.prof });
-        return el('span', { class: 'detail' }, n + ' buts et + : ', el('b', null, q.p < 0.1 ? 'moins de 0,1 %' : pct(q.p)), q.p < 0.1 ? null : ', min. ' + nf(Math.ceil(q.coteMin * 10 - 1e-6) / 10));
+        const cote = n === 2 && j.bc2 ? j.bc2 : null, q = evaluer({ p: auMoins(j.p, n), lab: e.lab == null ? null : auMoins(e.lab, n), cote });
+        return el('span', { class: 'detail' }, n + ' buts et + : ', el('b', null, q.p < 0.1 ? 'moins de 0,1 %' : pct(q.p)), q.p < 0.1 ? null : cote ? ', Betclic ' + nf(cote, 2) + ' : ' + ETATS[q.etat].toLowerCase() : ', se tente dès ' + nf(Math.ceil(q.coteMin * 10 - 1e-6) / 10));
       }));
       const etat = e.faux ? 'erreur' : e.etat;
-      tr.className = etat + (tard ? ' commence' : '') + (avant !== null && avant !== etat && (etat === 'dessus' || etat === 'seul') ? ' tamponne' : '');
+      tr.className = etat + (tard ? ' commence' : '') + (avant !== null && avant !== etat && etat === 'tente' ? ' tamponne' : '');
       avant = etat;
-      const detail = e.faux ? (e.fauxCote ? 'Cote illisible, exemple 4,70' : 'labnrv illisible, exemple 21') : tard ? 'Match commencé' : e.value == null ? 'cote minimum pour +10 %' : ETATS[e.etat];
-      // Coche pleine : au-dessus du seuil ; point d’exclamation : au-dessus mais à vérifier ; croix : sous le seuil ou illisible
-      const marque = e.faux || etat === 'sous' ? icone('croix') : etat === 'desaccord' || etat === 'fragile' ? icone('alerte') : e.value != null ? icone('coche') : null;
+      const nuances = [e.grosse && 'grosse cote', e.desaccord && 'sources en désaccord'].filter(Boolean);
+      const detail = e.faux ? (e.fauxCote ? 'Cote illisible, exemple 4,70' : 'labnrv illisible, exemple 21') : tard ? 'Match commencé' : e.value == null ? 'se tente dès cette cote' : [ETATS[e.etat], ...nuances].join(' · ');
+      // Coche pleine : ça se tente ; point d’exclamation : limite ; croix : non ou illisible
+      const marque = e.faux || etat === 'non' ? icone('croix') : etat === 'limite' ? icone('alerte') : etat === 'tente' ? icone('coche') : null;
       cVal.replaceChildren(el('div', { class: 'val' }, el('div', null, el('span', { class: 'value' }, e.value == null ? nf(Math.ceil(e.coteMin * 100 - 1e-6) / 100, 2) : val(e.value)), el('span', { class: 'etat' }, detail)), el('span', { class: 'tampon', 'aria-hidden': 'true' }, marque)));
     }
     maj();
@@ -400,12 +414,12 @@ if (!D) {
     tr.append(el('td', { class: 'c-joueur' }, el('span', { class: 'nom' }, j.nom), el('span', { class: 'detail' }, j.eq + (j.dom ? ' reçoit ' : ' à ') + j.adv + ' · ' + heureCourte(j.match.debut) + (j.l ? ' · ' + j.l : '')), el('span', { class: 'detail' }, forme)),
       el('td', { class: 'droite c-proba' }, el('span', { class: 'proba' }, pct(j.p))),
       el('td', { class: 'c-piste' }, piste, el('span', { class: 'graduation', 'aria-hidden': 'true' }, ...['0', '10', '20', '30', '40', '50', '60'].map(t => el('span', null, t))), multi),
-      el('td', { class: 'c-bk', 'data-l': 'Bookmaker' }, bk), el('td', { class: 'c-cote', 'data-l': 'Cote' }, iCote), el('td', { class: 'c-lab', 'data-l': 'labnrv' }, iLab), cVal);
+      el('td', { class: 'c-bk', 'data-l': 'Bookmaker' }, bk), el('td', { class: 'c-cote', 'data-l': 'Cote' }, iCote, releve), el('td', { class: 'c-lab', 'data-l': 'labnrv' }, iLab), cVal);
     return tr;
   }
   function afficher() {
     const fm = filtre, q = simple($('f-nom').value.trim()), tri = $('f-tri').value;
-    let l = lesJoueurs.filter(j => (!fm || String(j.m) === fm) && (!q || simple(j.nom).includes(q)) && (!$('f-cotes').checked || saisie(j).cote));
+    let l = lesJoueurs.filter(j => (!fm || String(j.m) === fm) && (!q || simple(j.nom).includes(q)) && (!$('f-cotes').checked || (duSoir[j.id] && duSoir[j.id].cote)));
     const v = new Map(l.map(j => [j, lire(saisie(j), j).value]));
     l.sort((a, b) => commence(a.match) - commence(b.match) || (tri === 'v' ? (v.get(b) ?? -9) - (v.get(a) ?? -9) : tri === 'h' ? a.match.debut.localeCompare(b.match.debut) : 0) || b.p - a.p);
     const total = l.length; if (!tout && !fm && !q) l = l.slice(0, 40);
@@ -422,7 +436,7 @@ if (!D) {
   // Scores exacts : le vainqueur est nommé en premier, pour ne pas confondre domicile et extérieur
   function scores() {
     const nom = (m, s) => s.d === s.e ? 'Nul ' + s.d + '-' + s.e : s.d > s.e ? m.dom.equipe + ' ' + s.d + '-' + s.e : m.ext.equipe + ' ' + s.e + '-' + s.d;
-    const liste = (m, l) => l && l.length ? l.map(s => el('div', { class: 'score' }, el('b', null, nom(m, s)), el('span', null, pct(s.p)), el('span', null, 'cote min. ' + nf(Math.ceil(1100 / s.p) / 10, 1)))) : ['Pas assez de données'];
+    const liste = (m, l) => l && l.length ? l.map(s => el('div', { class: 'score' }, el('b', null, nom(m, s)), el('span', null, pct(s.p)), el('span', null, 'se tente dès ' + nf(Math.ceil(950 / s.p) / 10, 1)))) : ['Pas assez de données'];
     const tri = [...D.matchs].sort((a, b) => commence(a) - commence(b) || a.debut.localeCompare(b.debut));
     const bs = D.bilan && D.bilan.scores, constat = bs && bs.matchs ? 'Depuis le ' + jourFr(D.bilan.depuis) + ', le premier score final de la liste est sorti ' + bs.final[0].reel + ' fois sur ' + bs.matchs + ' matchs, pour ' + nf(bs.final[0].prevu) + ' prévues.' : 'Même le premier score de la liste ne sort qu’environ 1 fois sur 15.';
     $('scores').replaceChildren(el('div', { class: 'bloc' }, el('h2', { class: 'titre' }, 'Les scores les plus probables'),
@@ -443,14 +457,14 @@ if (!D) {
     }
     const res = x => x.buts == null ? 'En attente' : x.buts < 0 ? 'N’a pas joué' : x.buts ? 'A marqué' : 'Pas de but';
     if (!l.length) return $('suivi').replaceChildren(el('p', { class: 'vide' }, 'Tape une cote dans « Cette nuit » : le joueur apparaîtra ici, puis son résultat après la mise à jour qui suit le match.'));
-    const finis = l.filter(x => x.buts >= 0 && x.buts != null), sur = finis.filter(x => x.e.etat === 'dessus' || x.e.etat === 'seul');
+    const finis = l.filter(x => x.buts >= 0 && x.buts != null), sur = finis.filter(x => x.e.etat === 'tente');
     const phrase = g => g.length + (g.length > 1 ? ' joueurs, ' : ' joueur, ') + ontMarque(g.filter(x => x.buts > 0).length) + ' (' + nf(g.reduce((a, x) => a + x.e.p / 100, 0)) + ' attendus)';
     const copie = el('button', { class: 'bouton', onclick: async () => {
       const t = ['| Date | Joueur | Match | Lucarne | labnrv | P estimée | Bookmaker | Cote | Value | Pari ? | Résultat |', '|---|---|---|---|---|---|---|---|---|---|---|', ...l.map(x => `| ${x.jour} | ${x.s.nom} | ${x.s.dom ? x.s.adv + '@' + x.s.eq : x.s.eq + '@' + x.s.adv} | ${pct(x.s.p)} | ${x.e.lab == null ? '' : pct(x.e.lab)} | ${pct(x.e.p)} | ${x.bk} | ${nf(x.e.cote, 2)} | ${val(x.e.value)} | | ${x.buts == null ? '' : res(x)} |`)].join('\n').replace(/ /g, ' ');
       try { await navigator.clipboard.writeText(t); } catch (e) { const z = el('textarea'); z.value = t; document.body.append(z); z.select(); document.execCommand('copy'); z.remove(); }
       copie.textContent = 'Tableau copié';
     } }, 'Copier pour le journal');
-    $('suivi').replaceChildren(el('div', { class: 'bloc' }, el('h2', { class: 'titre' }, 'Les cotes que tu as tapées'), finis.length ? el('p', null, 'Au total : ' + phrase(finis) + '. ' + (sur.length ? 'Au-dessus du seuil : ' + phrase(sur) + '.' : 'Aucune n’était au-dessus du seuil.')) : el('p', null, 'Les résultats arrivent avec la mise à jour qui suit les matchs.'),
+    $('suivi').replaceChildren(el('div', { class: 'bloc' }, el('h2', { class: 'titre' }, 'Les cotes que tu as tapées'), finis.length ? el('p', null, 'Au total : ' + phrase(finis) + '. ' + (sur.length ? 'Celles qui se tentaient : ' + phrase(sur) + '.' : 'Aucune ne se tentait.')) : el('p', null, 'Les résultats arrivent avec la mise à jour qui suit les matchs.'),
       el('div', { class: 'cadre-table' }, el('table', null, el('thead', null, el('tr', null, ...['Nuit du', 'Joueur', 'Bookmaker', 'Cote', 'Chances', 'Value', 'Résultat'].map(t => el('th', null, t)))),
         el('tbody', null, ...l.map(x => el('tr', { class: x.e.etat }, el('td', null, jourFr(x.jour)), el('td', null, el('span', { class: 'nom' }, x.s.nom), el('span', { class: 'detail' }, x.s.eq + (x.s.dom ? ' reçoit ' : ' à ') + x.s.adv)), el('td', null, x.bk), el('td', { class: 'chiffre' }, nf(x.e.cote, 2)), el('td', null, pct(x.e.p)), el('td', null, el('span', { class: 'value', style: 'text-align:left' }, val(x.e.value)), el('span', { class: 'etat', style: 'text-align:left' }, ETATS[x.e.etat])), el('td', { class: x.buts > 0 ? 'oui' : null }, res(x)))))))), el('div', { class: 'pied' }, copie));
   }

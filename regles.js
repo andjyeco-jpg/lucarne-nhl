@@ -1,6 +1,8 @@
-// Règles de value de methode.md. Utilisées par index.html et vérifiées par tests.html.
-const SEUIL = 0.10;        // value minimum
-const ECART_MAX = 8;       // points entre les deux modèles
+// Verdict « ça se tente » de methode.md (foot et hockey depuis le 13/12/2026). Utilisé par index.html et vérifié par tests.html.
+// Juste prix = 1 / P. Oui : cote au juste prix ou au-dessus, à 5 % près. Limite : jusqu'à 10 % sous. Non : plus bas.
+const OUI = -0.05, LIMITE = -0.10;
+const ECART_MAX = 8;       // points d'écart au-delà desquels Lucarne et labnrv ne sont plus d'accord
+const GROSSE_COTE = 20;    // sous 20 % de chances : à jouer seulement pour une raison concrète (rôle, erreur de cote)
 
 // "4,70", "4.70", "21 %" → nombre ; vide → null ; illisible → NaN
 function lireNombre(texte) {
@@ -30,28 +32,17 @@ function auMoins(p, n) {
   return 100 * reste;
 }
 
-// p et lab en %, profond = défenseur ou 3e-4e ligne
-function evaluer({ p, lab, cote, profond }) {
+// p et lab en % ; P = moyenne des deux sources quand labnrv est là
+function evaluer({ p, lab, cote }) {
   const deux = lab != null;
-  const moyenne = deux ? (p + lab) / 2 : p;
-  const bas = deux ? Math.min(p, lab) : p;
-  const r = { p: moyenne, bas, coteMin: 100 * (1 + SEUIL) / (profond ? bas : moyenne), value: null, valueBasse: null, etat: 'sans-cote' };
+  const moyenne = deux ? (p + lab) / 2 : p, bas = deux ? Math.min(p, lab) : p;
+  const r = { p: moyenne, bas, juste: 100 / moyenne, coteMin: 100 * (1 + OUI) / moyenne, value: null, valueBasse: null, etat: 'sans-cote',
+    seul: !deux, desaccord: deux && Math.abs(p - lab) > ECART_MAX, grosse: moyenne < GROSSE_COTE };
   if (cote == null) return r;
   r.value = moyenne / 100 * cote - 1;
   r.valueBasse = bas / 100 * cote - 1;
-  const atteint = v => v >= SEUIL - 1e-9;
-  if (!atteint(r.value)) r.etat = 'sous';
-  else if (deux && Math.abs(p - lab) > ECART_MAX) r.etat = 'desaccord';
-  else if (profond && !atteint(r.valueBasse)) r.etat = 'fragile';
-  else r.etat = deux ? 'dessus' : 'seul';
+  r.etat = r.value >= OUI - 1e-9 ? 'tente' : r.value >= LIMITE - 1e-9 ? 'limite' : 'non';
   return r;
 }
 
-const ETATS = {
-  'sans-cote': '',
-  sous: 'Sous le seuil',
-  desaccord: 'Modèles en désaccord',
-  fragile: 'Ne tient pas avec le chiffre bas',
-  seul: 'Au-dessus, une seule source',
-  dessus: 'Au-dessus du seuil'
-};
+const ETATS = { 'sans-cote': '', tente: 'Ça se tente', limite: 'Limite', non: 'Non' };
