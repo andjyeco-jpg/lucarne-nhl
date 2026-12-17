@@ -34,12 +34,15 @@ function Format-Nombre($x) { if ($null -eq $x) { '0' } else { ([double]$x).ToStr
 function Get-Cle([string]$s) {
   $sb = New-Object Text.StringBuilder
   foreach ($c in $s.Normalize('FormD').ToCharArray()) { if ([Globalization.CharUnicodeInfo]::GetUnicodeCategory($c) -ne 'NonSpacingMark') { [void]$sb.Append($c) } }
-  ($sb.ToString().ToLower() -replace '[^a-z\- ]', '' -replace '\s+', ' ').Trim()
+  # \s d'abord : NHL.com écrit parfois « Sebastian&nbsp;Aho », l'espace insécable doit rester un espace
+  ($sb.ToString().ToLower() -replace '\s+', ' ' -replace '[^a-z\- ]', '' -replace ' +', ' ').Trim()
 }
+# Depuis le 17/12/2026, l'API refuse les demandes qui ne ressemblent pas à celles de nhl.com : isAggregate et isGame obligatoires,
+# 100 lignes au plus par page, filtre dans l'ordre « gameDate<= puis gameDate>= puis gameTypeId= » ou « gameTypeId= puis seasonId<= puis seasonId>= ».
 function Get-Stats([string]$filtre, [string]$options) {
   $lu = 0
   do {
-    $r = Get-Json "https://api.nhle.com/stats/rest/en/skater/summary?$options&start=$lu&limit=-1&cayenneExp=$([uri]::EscapeDataString($filtre))"
+    $r = Get-Json "https://api.nhle.com/stats/rest/en/skater/summary?$options&start=$lu&limit=100&cayenneExp=$([uri]::EscapeDataString($filtre))"
     $r.data; $lu += @($r.data).Count
   } while (@($r.data).Count -gt 0 -and $lu -lt $r.total)
   if ($lu -ne $r.total) { throw "Stats NHL incomplètes ($lu lignes sur $($r.total))." }
@@ -80,7 +83,7 @@ $tri = 'sort=' + [uri]::EscapeDataString('[{"property":"gameId","direction":"ASC
 while ($de -le $hier) {
   $a = $de.AddDays(3); if ($a -gt $hier) { $a = $hier }
   Write-Host "Stats du $($de.ToString('dd/MM')) au $($a.ToString('dd/MM'))"
-  foreach ($x in (Get-Stats "gameDate>=`"$($de.ToString('yyyy-MM-dd'))`" and gameDate<=`"$($a.ToString('yyyy-MM-dd'))`" and gameTypeId>=2 and gameTypeId<=3" "isAggregate=false&isGame=true&$tri")) {
+  foreach ($x in (2, 3 | ForEach-Object { Get-Stats "gameDate<=`"$($a.ToString('yyyy-MM-dd')) 23:59:59`" and gameDate>=`"$($de.ToString('yyyy-MM-dd'))`" and gameTypeId=$_" "isAggregate=false&isGame=true&$tri" })) {
     $neuf.Add(($x.gameId, $x.gameDate.Substring(0, 10), $x.playerId, $x.skaterFullName, $x.teamAbbrev, $x.opponentTeamAbbrev, $x.homeRoad, $x.positionCode, (Format-Nombre $x.goals), (Format-Nombre $x.shots), (Format-Nombre $x.timeOnIcePerGame)) -join "`t")
   }
   $de = $a.AddDays(1)
@@ -94,7 +97,8 @@ $passes = New-Object 'System.Collections.Generic.Dictionary[int,Passe]'
 foreach ($k in 1, 2) {
   $f = Join-Path $cache "saison_$($an - $k).tsv"
   if (-not (Test-Path $f)) {
-    $l = Get-Stats "seasonId=$($an - $k)$($an - $k + 1) and gameTypeId=2" 'sort=playerId' | ForEach-Object { ($_.playerId, $_.gamesPlayed, (Format-Nombre $_.goals), (Format-Nombre $_.shots), (Format-Nombre $_.timeOnIcePerGame)) -join "`t" }
+    $s = "$($an - $k)$($an - $k + 1)"
+    $l = Get-Stats "gameTypeId=2 and seasonId<=$s and seasonId>=$s" ('isAggregate=false&isGame=false&sort=' + [uri]::EscapeDataString('[{"property":"playerId","direction":"ASC"}]')) | ForEach-Object { ($_.playerId, $_.gamesPlayed, (Format-Nombre $_.goals), (Format-Nombre $_.shots), (Format-Nombre $_.timeOnIcePerGame)) -join "`t" }
     Save-Texte $f ($l -join "`n")
   }
   [Modele]::LirePasse($f, $passes, ($k -eq 1))
