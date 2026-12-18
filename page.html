@@ -766,24 +766,32 @@ async function cleDepuis(mdp, n) {
 }
 async function ouvrir(cle) {
   const c = window.CHIFFRE, t = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: octets(c.iv) }, cle, octets(c.d)));
-  for (const l of t.split('\n')) { const m = l.match(/^window\.(DONNEES|RESULTATS)=(.*);$/); if (m) window[m[1]] = JSON.parse(m[2]); }
+  // Lu sans expression régulière : plus sûr sur les très longues lignes de données (Safari sur iPhone)
+  for (const l of t.split('\n')) for (const nom of ['DONNEES', 'RESULTATS']) { const debut = 'window.' + nom + '='; if (l.startsWith(debut) && l.endsWith(';')) window[nom] = JSON.parse(l.slice(debut.length, -1)); }
 }
+// Un mauvais mot de passe fait échouer le déchiffrement (OperationError) ; toute autre erreur est dite telle quelle, pour pouvoir la corriger
+const motDePasseFaux = e => !!e && e.name === 'OperationError';
+const pasOuvert = e => 'La page n’a pas pu s’ouvrir sur cet appareil. Envoie cette ligne à Claude : ' + ((e && e.name) || 'Erreur') + ' : ' + ((e && e.message) || String(e));
 async function demarrer() {
   if (!window.CHIFFRE) return lancer();
   const nav = document.querySelector('.onglets'), montrer = () => { nav.hidden = false; $('soir').hidden = false; $('verrou').hidden = true; lancer(); };
   nav.hidden = true; $('soir').hidden = true;
   if (!window.crypto || !crypto.subtle) { $('verrou').hidden = false; $('etat-verrou').textContent = 'Ce navigateur ne sait pas ouvrir la page : essaie Chrome ou Safari à jour.'; return; }
   // La clé gardée sur l’appareil évite de retaper le mot de passe ; si elle ne marche plus (mot de passe changé), on la redemande
-  try { const k = localStorage.getItem(CLE_OUVERTURE); if (k) { await ouvrir(await crypto.subtle.importKey('raw', octets(k), 'AES-GCM', true, ['decrypt'])); return montrer(); } } catch (e) { try { localStorage.removeItem(CLE_OUVERTURE); } catch (e) { } }
+  let gardee = false, souci = null;
+  try { const k = localStorage.getItem(CLE_OUVERTURE); if (k) { await ouvrir(await crypto.subtle.importKey('raw', octets(k), 'AES-GCM', true, ['decrypt'])); gardee = true; } }
+  catch (e) { try { localStorage.removeItem(CLE_OUVERTURE); } catch (e2) { } if (!motDePasseFaux(e)) souci = e; }
+  if (gardee) { try { return montrer(); } catch (e) { souci = e; } }
   $('verrou').hidden = false; $('mdp').focus();
+  if (souci) $('etat-verrou').textContent = pasOuvert(souci);
   $('f-verrou').addEventListener('submit', async ev => {
     ev.preventDefault();
     const b = $('f-verrou').querySelector('button'); b.disabled = true; $('etat-verrou').textContent = 'Ouverture…';
     let cle;
     try { cle = await cleDepuis($('mdp').value, window.CHIFFRE.n); await ouvrir(cle); }
-    catch (e) { $('etat-verrou').textContent = 'Mot de passe incorrect.'; b.disabled = false; $('mdp').select(); return; }
+    catch (e) { $('etat-verrou').textContent = motDePasseFaux(e) ? 'Mot de passe incorrect.' : pasOuvert(e); b.disabled = false; $('mdp').select(); return; }
     try { localStorage.setItem(CLE_OUVERTURE, btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw', cle))))); } catch (e) { }
-    montrer();
+    try { montrer(); } catch (e) { $('verrou').hidden = false; $('etat-verrou').textContent = pasOuvert(e); b.disabled = false; }
   });
 }
 
