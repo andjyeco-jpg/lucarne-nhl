@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#c8102e">
+<meta name="theme-color" content="#0a0a0b">
 <meta name="robots" content="noindex, nofollow">
 <title>Lucarne, buteurs NHL</title>
 <style>
@@ -186,6 +186,196 @@ h2.titre { margin: 8px 0 8px; font: 800 30px/1.05 var(--etroit); text-transform:
   .proba { font-size: 30px; }
   h2.titre { font-size: 26px; }
 }
+
+/* ===== Apparence « cinéma » (décembre 2026) =====
+   Fond noir, scène 3D en tête de la page « Cette nuit », puis le tableau. Ces règles passent après celles du dessus et les remplacent :
+   ce sont les seules à retoucher pour changer l'apparence. Aucune ne touche aux chiffres. */
+
+/* Le tableau et les cases, en sombre */
+:root { color-scheme: dark; --papier: #0a0a0b; --case: #131315; --encre: #ff4257; --encre-fonce: #c81f33; --noir: #f3f3f1; --gris: #a3a3ad; --filet: #242428; --pale: #1a1a1d; --marge: 0px; --lueur: #ff2d46; }
+body { background: radial-gradient(1100px 520px at 70% -180px, rgb(255 45 70 / .12), transparent 70%), var(--papier); color: var(--noir); }
+body::before { display: none; }
+::selection { background: var(--lueur); color: #120c02; }
+html { scrollbar-color: #34343a var(--papier); }
+:focus-visible { outline-color: var(--lueur); }
+.cadre { padding: 0 28px; }
+
+.bandeau { position: relative; background: rgb(10 10 11 / .9); border-bottom: 1px solid var(--filet); overflow: hidden; }
+.bandeau .cadre { position: relative; }
+h1 { font-size: 50px; line-height: .95; position: relative; }
+.sous-titre { color: var(--gris); position: relative; }
+.onglets { position: relative; }
+.onglets button { border: 0; margin-left: 0; color: var(--gris); }
+.onglets button:hover { background: none; color: var(--noir); }
+.onglets button[aria-current=page] { background: none; color: var(--noir); box-shadow: inset 0 -3px 0 var(--lueur); }
+
+.avis { background: #1c0d10; border: 1px solid #5a1a24; border-radius: 14px; color: #ffd9de; }
+.avis b { color: var(--lueur); }
+.matchs button { background: var(--case); border: 1px solid var(--filet); border-radius: 14px; color: var(--noir); }
+.matchs button:hover { background: #1d1d21; }
+.matchs button[aria-pressed=true] { background: var(--noir); color: #0a0a0b; }
+.matchs button[aria-pressed=true] .st { color: #4a4a52; }
+.matchs .st { color: var(--gris); }
+.matchs .st.attente { color: var(--lueur); }
+.filtres label { color: var(--gris); }
+select, input[type=text], input[type=search], input[type=password] { background: #0f0f11; border: 1px solid #303036; border-radius: 10px; color: var(--noir); }
+input::placeholder { color: #85858f; }
+.filtres .case { color: var(--noir); }
+.filtres .case input { accent-color: var(--lueur); }
+.cle { color: var(--gris); }
+.cle i { background: var(--noir); }
+.cle i.blanc { background: var(--case); border-color: var(--noir); }
+.cle i.trait { background: var(--lueur); }
+
+table.soir { background: #101012; border: 1px solid var(--filet); border-radius: 18px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+th { color: #85858f; border-bottom: 1px solid var(--filet); padding: 16px 10px 12px; }
+.soir td:first-child, .soir th:first-child { padding-left: 22px; }
+.soir td:last-child, .soir th:last-child { padding-right: 22px; }
+td { border-bottom: 1px solid var(--filet); }
+.soir tbody tr { animation: volet .6s cubic-bezier(.16, 1, .3, 1) both; }
+.soir tbody tr:nth-child(2) { animation-delay: 45ms } .soir tbody tr:nth-child(3) { animation-delay: 90ms } .soir tbody tr:nth-child(4) { animation-delay: 135ms } .soir tbody tr:nth-child(n+5) { animation-delay: 180ms }
+@keyframes volet { from { clip-path: inset(0 100% 0 0); opacity: .2; } to { clip-path: inset(0 0 0 0); } }
+.soir tbody tr:hover { background: #18181b; }
+.detail { color: var(--gris); }
+.proba { color: #fff; font-size: 38px; }
+
+.piste { border: 0; border-radius: 99px; height: 20px; background: #1a1a1d linear-gradient(to right, #2c2c32 1px, transparent 1px) 0 0 / calc(100% / 6) 100%; }
+.piste .palet { background: #fff; box-shadow: 0 0 10px rgb(255 255 255 / .5); }
+.piste .lab { background: var(--case); border-color: #fff; }
+.piste .seuil { background: var(--lueur); box-shadow: 0 0 10px rgb(255 45 70 / .8); }
+.piste .lien { background: #fff; }
+.graduation { color: #77777f; }
+.bk button { background: transparent; border: 1px solid #36363d; color: var(--gris); margin-left: 0; }
+.bk button:first-child { border-radius: 999px 0 0 999px; } .bk button:last-child { border-radius: 0 999px 999px 0; border-left: 0; }
+.bk button[aria-checked=true] { background: var(--noir); border-color: var(--noir); color: #0a0a0b; }
+td input[type=text] { background: #0c0c0e; border-color: #303036; }
+td input:disabled { background: #0e0e10; border-color: var(--filet); color: #6b6b73; }
+
+.tampon { border: 1px solid #36363d; border-radius: 50%; background: transparent; color: var(--gris); }
+.sans-cote .tampon { border-style: dashed; }
+.tente .tampon { background: var(--lueur); border-color: var(--lueur); color: #0a0a0b; box-shadow: 0 0 0 4px rgb(255 45 70 / .2), 0 0 26px 8px rgb(255 45 70 / .5); animation: allume 2.4s ease-in-out infinite; }
+.tamponne .tampon { animation: tampon var(--vite) both, allume 2.4s ease-in-out infinite; }
+@keyframes allume { 50% { box-shadow: 0 0 0 6px rgb(255 45 70 / .12), 0 0 38px 12px rgb(255 45 70 / .38); } }
+.tente .value { color: var(--lueur); }
+.limite .etat, .erreur .etat { color: var(--lueur); }
+.bouton { background: transparent; border: 1px solid #45454d; color: var(--noir); border-radius: 999px; }
+.bouton:hover { background: var(--noir); color: #0a0a0b; }
+.cadre-table, .vide, .verrou, .compo { background: #101012; border: 1px solid var(--filet); border-radius: 16px; }
+h2.titre, .compo h2 { color: var(--noir); }
+
+@media (max-width: 860px) {
+  .cadre { padding: 0 14px; }
+  .onglets { position: fixed; background: rgb(10 10 11 / .96); border-top: 1px solid var(--filet); backdrop-filter: blur(10px); }
+  .onglets button[aria-current=page] { box-shadow: inset 0 3px 0 var(--lueur); }
+  table.soir { padding: 0 14px; }
+  h1 { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .soir tbody tr, .tente .tampon, .tamponne .tampon { animation: none; }
+}
+
+body { background: #0a0a0b; }
+.bandeau .cadre { padding-top: 0; align-items: center; min-height: 60px; gap: 0 28px; }
+.bandeau .cadre > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 8px 0; }
+h1 { font-size: 22px; margin: 0; letter-spacing: .02em; }
+.sous-titre { margin: 0; font-size: 13px; }
+.onglets button { min-height: 60px; }
+@media (max-width: 860px) { h1 { font-size: 18px; } .sous-titre { font-size: 12px; } }
+
+/* La scène d'ouverture et ses textes (voir le script « Scène d'ouverture » en bas de page) */
+.scene { position: relative; height: calc((var(--plans, 4) - 1) * 80svh + 172svh); background: #050607; }
+.scene[hidden] { display: none; }
+.plateau { position: sticky; top: 0; height: 100svh; overflow: hidden; background: #050607; }
+.rendu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sans-relief .plateau { background: radial-gradient(60vw 50vh at 68% 58%, rgb(255 255 255 / .12), transparent 70%), radial-gradient(40vw 30vh at 74% 20%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%), #050607; }
+.pellicule { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, var(--fond, #0a0a0b), transparent 16%), linear-gradient(180deg, rgb(3 4 5 / .55), transparent 14%); }
+.pellicule::before { content: ""; position: absolute; inset: 0; opacity: calc(1 - var(--fin, 0)); background: linear-gradient(90deg, rgb(3 4 5 / .8), rgb(3 4 5 / .32) 36%, transparent 58%); }
+.plans { position: absolute; inset: 0; pointer-events: none; }
+.plan { position: absolute; left: max(24px, 5.5vw); bottom: max(76px, 13vh); width: min(46vw, 640px); opacity: var(--o, 0); transform: translateY(calc((1 - var(--o, 0)) * 28px)); color: #f3f3f1; }
+.sur-titre, .rang-scene { margin: 0 0 16px; font: 600 12px/1 var(--texte); letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+.marque-scene { margin: 0; font: 800 clamp(44px, 6.4vw, 104px)/.92 var(--affiche); text-transform: uppercase; text-wrap: balance; }
+.accroche { margin: 20px 0 0; max-width: 46ch; font-size: 15px; line-height: 1.5; color: #c4c6cb; }
+.faits { display: flex; list-style: none; margin: 30px 0 0; padding: 0; }
+.faits li { padding: 0 26px; border-left: 1px solid rgb(255 255 255 / .18); display: grid; gap: 7px; align-content: start; }
+.faits li:first-child { padding-left: 0; border-left: 0; }
+.faits b { font: 700 clamp(24px, 2.4vw, 36px)/1 var(--affiche); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.faits span { font-size: 11px; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: #a2a5ac; max-width: 17ch; }
+.nom-scene { margin: 0; font: 800 clamp(36px, 5vw, 84px)/.95 var(--affiche); text-transform: uppercase; text-wrap: balance; }
+.lieu-scene { margin: 14px 0 0; font-size: 15px; line-height: 1.4; color: #c4c6cb; }
+.chiffre-scene { margin: 24px 0 0; font: 300 clamp(72px, 10vw, 168px)/.85 var(--affiche); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chiffre-scene small { font-size: .38em; font-weight: 600; color: var(--accent); margin-left: .1em; letter-spacing: 0; }
+.mini-scene { margin: 18px 0 0; font: 600 12px/1 var(--texte); letter-spacing: .18em; text-transform: uppercase; color: #a2a5ac; }
+.reperes { position: absolute; right: max(18px, 2.2vw); top: 50%; transform: translateY(-50%); display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.reperes li { width: 2px; height: 22px; background: rgb(255 255 255 / .22); transition: background .3s, height .3s cubic-bezier(.16, 1, .3, 1); }
+.reperes li.ici { background: var(--accent); height: 36px; }
+.defiler { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); margin: 0; padding-bottom: 34px; font: 600 11px/1 var(--texte); letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: #c4c6cb; transition: opacity .4s; }
+.defiler::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 1px; height: 26px; background: linear-gradient(#fff, transparent); transform-origin: top; animation: file 1.9s cubic-bezier(.16, 1, .3, 1) infinite; }
+@keyframes file { from { transform: scaleY(0); } 55% { transform: scaleY(1); opacity: 1; } to { transform: scaleY(1); opacity: 0; } }
+.sauter { position: absolute; right: max(18px, 2.2vw); bottom: 24px; min-height: 40px; padding: 0 18px; border: 1px solid rgb(255 255 255 / .28); border-radius: 999px; background: rgb(8 9 10 / .45); color: #f3f3f1; font: 600 12px/1 var(--texte); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; backdrop-filter: blur(8px); transition: background .2s, border-color .2s; }
+.sauter:hover { background: #f3f3f1; border-color: #f3f3f1; color: #0a0a0b; }
+
+/* Le menu : petit, posé sur l'image tant qu'on est dans la scène */
+.barre, .bandeau { position: fixed; top: 0; left: 0; right: 0; z-index: 20; transition: background .35s, border-color .35s; }
+.sur-scene .barre, .sur-scene .bandeau { background: transparent; border-bottom-color: transparent; }
+main { position: relative; background: var(--fond, #0a0a0b); }
+
+@media (max-width: 760px), (max-aspect-ratio: 11/10) {
+  .plan { left: 20px; right: 20px; width: auto; bottom: calc(var(--bas, 0px) + 84px); }
+  .pellicule { background: linear-gradient(0deg, var(--fond, #0a0a0b), transparent 12%), linear-gradient(180deg, rgb(3 4 5 / .6), transparent 16%); }
+  .pellicule::before { background: linear-gradient(0deg, rgb(3 4 5 / .92) 0, rgb(3 4 5 / .86) 34%, rgb(3 4 5 / .58) 50%, transparent 68%); }
+  .marque-scene { font-size: clamp(40px, 13vw, 64px); }
+  .nom-scene { font-size: clamp(30px, 9.5vw, 48px); }
+  .chiffre-scene { font-size: clamp(64px, 22vw, 104px); margin-top: 14px; }
+  .accroche { font-size: 14px; margin-top: 14px; }
+  .faits { margin-top: 20px; } .faits li { padding: 0 14px; } .faits b { font-size: 24px; } .faits span { font-size: 10px; }
+  .reperes, .defiler { display: none; }
+  .sauter { bottom: calc(var(--bas, 0px) + 22px); right: auto; left: 20px; min-height: 40px; padding: 0 16px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene { height: auto; }
+  .plateau { position: relative; height: auto; min-height: 100svh; padding: 45svh 0 60px; }
+  .rendu { height: 100svh; }
+  .plans { position: relative; display: grid; gap: 56px; padding: 0 max(24px, 5.5vw); }
+  .plan { position: static; opacity: 1; transform: none; visibility: visible !important; }
+  .reperes, .defiler { display: none; }
+}
+/* Hors de « Cette nuit », pas de scène : la barre du haut reprend sa place normale */
+body:has(#soir[hidden]) .scene { display: none; }
+body:has(#soir[hidden]) .bandeau { position: relative; }
+@supports not selector(:has(a)) { .scene[hidden] + main { padding-top: 84px; } }
+
+/* Réglages propres à Lucarne */
+:root { --accent: #ff2d46; --encre: #ff2d46; --affiche: "Barlow Condensed", "Arial Narrow", sans-serif; --texte: "Barlow", "Segoe UI", sans-serif; --fond: #0a0a0b; }
+body { background: #0a0a0b; }
+.bandeau { overflow: visible; }
+.bandeau .cadre { padding-top: 0; align-items: center; min-height: 60px; gap: 0 28px; }
+.bandeau .cadre > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 8px 0; }
+.bandeau h1 { font-size: 20px; margin: 0; letter-spacing: .04em; }
+.sous-titre { margin: 0; font-size: 13px; }
+.onglets button { min-height: 60px; font-size: 14px; }
+.marque-scene { font-size: clamp(64px, 9.5vw, 160px); letter-spacing: .01em; line-height: .86; }
+.nom-scene { font-size: clamp(44px, 6.6vw, 112px); line-height: .9; }
+.chiffre-scene { font-weight: 500; font-size: clamp(84px, 12vw, 200px); letter-spacing: 0; }
+.faits b { font-size: clamp(28px, 2.8vw, 42px); }
+@media (max-width: 860px) { .bandeau h1 { font-size: 17px; } .sous-titre { font-size: 12px; } }
+@media (max-width: 760px) { .marque-scene { font-size: clamp(60px, 21vw, 96px); } .nom-scene { font-size: clamp(40px, 13vw, 64px); } .chiffre-scene { font-size: clamp(80px, 27vw, 128px); } }
+@media (max-width: 860px) { :root { --bas: 58px; } }
+.sur-titre, .rang-scene, .chiffre-scene small { color: #ff5a6e; }
+/* Écrans moyens (petit portable, téléphone couché) : le tableau tient dans la largeur, la colonne Value ne déborde plus à droite */
+@media (min-width: 861px) and (max-width: 1180px) {
+  .cadre { padding: 0 18px; }
+  .soir td, .soir th { padding-left: 6px; padding-right: 6px; }
+  .soir td:first-child, .soir th:first-child { padding-left: 16px; }
+  .soir td:last-child, .soir th:last-child { padding-right: 16px; }
+  .proba { font-size: 32px; }
+  td input[type=text] { width: 78px; }
+}
+@media (min-width: 861px) and (max-width: 980px) {
+  .bk button { padding: 0 7px; letter-spacing: .02em; }
+  td input[type=text] { width: 66px; font-size: 20px; }
+  .proba { font-size: 28px; }
+  .soir td, .soir th { padding-left: 5px; padding-right: 5px; }
+}
 </style>
 </head>
 <body>
@@ -229,6 +419,339 @@ h2.titre { margin: 8px 0 8px; font: 800 30px/1.05 var(--etroit); text-transform:
   <section id="suivi" hidden></section>
   <section id="bilan" hidden></section>
 </main>
+<script>
+// Scène d'ouverture « cinéma » de Lucarne : un palet sur la glace, sous les tubes lumineux, que la caméra suit quand on fait défiler.
+// Dessinée par la carte graphique (WebGL), sans image ni bibliothèque. Ne calcule rien : les textes sont relus dans la page.
+(function () {
+  'use strict';
+  var calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var el = function (nom, cl, txt) { var e = document.createElement(nom); if (cl) e.className = cl; if (txt != null) e.textContent = txt; return e; };
+  var main = $('main'), vue = $('#soir');
+  var sst = function (a, b, x) { var t = (x - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+  var mix3 = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+
+  // ================= Les programmes de dessin (GLSL) =================
+  var COMMUN = `
+float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float bruit(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h12(i), h12(i + vec2(1., 0.)), f.x), mix(h12(i + vec2(0., 1.)), h12(i + vec2(1., 1.)), f.x), f.y); }
+float fbm(vec2 p){ return .5 * bruit(p) + .25 * bruit(p * 2.03 + 11.) + .125 * bruit(p * 4.01 + 23.) + .0625 * bruit(p * 8.1 + 5.); }
+// plus courte distance entre un rayon et un segment : (distance, position sur le rayon)
+vec2 seg(vec3 ro, vec3 rd, vec3 a, vec3 b){
+  vec3 u = b - a, w = ro - a; float bb = dot(rd, u), c = dot(u, u), d = dot(rd, w), e = dot(u, w), den = c - bb * bb;
+  float s = clamp((e - bb * d) / max(den, 1e-4), 0., 1.); float t = max(s * bb - d, 0.);
+  s = clamp(dot(w + rd * t, u) / c, 0., 1.);
+  return vec2(length(w + rd * t - u * s), t); }
+float brume(vec3 ro, vec3 rd, float t){ float k = BB * rd.y; float f = abs(k) > 1e-4 ? (1. - exp(-k * t)) / k : t; return BA * exp(-BB * ro.y) * f; }
+vec2 tourne(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+// flou de mise au point : ce qui est loin de l'objet devient doux
+float flouMap(float t){ float tf = max(length(uObj - uCam), 2.); return min(.021 * abs(t - tf) / tf, 1.2); }
+vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+float maille(vec2 p, float m, float w, float px){
+  vec2 d2 = (.5 - abs(fract(p / m) - .5)) * m; float d = min(d2.x, d2.y), ww = max(w, px * .7);
+  float a = (1. - smoothstep(ww - px * .7, ww + px * .7, d)) * (w / ww);
+  return mix(a, min(1., 4. * w / m), smoothstep(.3, .7, px / m)); }
+vec3 finition(vec3 col){
+  vec2 v = gl_FragCoord.xy / uRes - .5; col *= 1. - dot(v, v) * .95;
+  col = aces(col * 1.2); col = pow(col, vec3(1. / 2.2));
+  col += (h12(gl_FragCoord.xy + fract(uTemps) * 61.) - .5) * .03;
+  return col; }
+`;
+
+  var HOCKEY = `precision highp float;
+uniform vec2 uRes; uniform vec3 uCam, uCible, uObj; uniform float uFov, uTemps, uTir, uLacet; uniform sampler2D uDessus;
+const float GZ = -240., GL = 24., GH = 32., GP = 16., HP = .66, BA = .0024, BB = .1;
+const vec3 ROUGE = vec3(1., .03, .07), BLANC = vec3(1., .9, .76), FROID = vec3(.6, .78, 1.);
+const vec3 RA = vec3(-86., 2.6, -62.), RB = vec3(-36., 2.6, -84.), WA = vec3(33., 1.2, -58.), WB = vec3(60., 40., -78.);
+` + COMMUN + `
+// Le palet : un cylindre. Renvoie la distance, la normale et la face touchée (0 dessus, 1 tranche, 2 dessous)
+float cyl(vec3 ro, vec3 rd, out vec3 n, out float cote){
+  vec3 o = ro - uObj; float t = -1.; n = vec3(0., 1., 0.); cote = 0.;
+  float a = dot(rd.xz, rd.xz);
+  if (a > 1e-8) { float b = dot(o.xz, rd.xz), c = dot(o.xz, o.xz) - 1., h = b * b - a * c;
+    if (h > 0.) { float ts = (-b - sqrt(h)) / a, y = o.y + rd.y * ts; if (ts > 0. && y > 0. && y < HP) { t = ts; n = vec3(o.x + rd.x * ts, 0., o.z + rd.z * ts); cote = 1.; } } }
+  if (rd.y < 0.) { float tc = (HP - o.y) / rd.y; vec2 p = o.xz + rd.xz * tc; if (tc > 0. && dot(p, p) < 1. && (t < 0. || tc < t)) { t = tc; n = vec3(0., 1., 0.); cote = 0.; } }
+  if (rd.y > 0.) { float tc = -o.y / rd.y; vec2 p = o.xz + rd.xz * tc; if (tc > 0. && dot(p, p) < 1. && (t < 0. || tc < t)) { t = tc; n = vec3(0., -1., 0.); cote = 2.; } }
+  return t; }
+vec3 eclTube(vec3 P, vec3 N, vec3 A, vec3 B, vec3 col){ vec3 u = B - A; float s = clamp(dot(P - A, u) / dot(u, u), 0., 1.); vec3 L = A + u * s - P; float d2 = dot(L, L);
+  return col * max(dot(N, L) / sqrt(d2), 0.) * 70. / (d2 + 60.); }
+vec3 tubes(vec3 ro, vec3 rd, float tmax, float flou){
+  vec3 c = vec3(0.); vec2 s = seg(ro, rd, RA, RB);
+  if (s.y < tmax) c += ROUGE * ((1. - smoothstep(.6, .85 + flou, s.x)) * 14. + 1.5 / (s.x * s.x * .3 + 1.4 + flou * 5.));
+  s = seg(ro, rd, WA, WB);
+  if (s.y < tmax) c += BLANC * ((1. - smoothstep(.6, .85 + flou, s.x)) * 15. + 1.3 / (s.x * s.x * .3 + 1.4 + flou * 5.));
+  return c; }
+// Le plafond de la patinoire : rangées de lampes
+vec3 plafond(vec3 rd){
+  if (rd.y < .1) return vec3(0.);
+  vec2 g = rd.xz / rd.y * 1.5, f = fract(g) - .5, id = floor(g); float d = length(f * vec2(1., 2.2));
+  float on = step(.3, h12(id)) * smoothstep(.1, .28, rd.y) / (1. + dot(g, g) * .03);
+  return FROID * ((1. - smoothstep(.09, .15, d)) * 1.8 + .018 / (d * d + .03)) * on; }
+vec3 fond(vec3 rd){
+  vec3 c = vec3(.004, .005, .009) + plafond(rd);
+  float bande = smoothstep(0., .004, rd.y) * (1. - smoothstep(.03, .034, rd.y));     // la bande blanche, tout au fond
+  c += vec3(.05, .055, .065) * bande + vec3(.09, .075, .01) * bande * (1. - smoothstep(.004, .008, rd.y));
+  c += vec3(.02, .028, .04) * smoothstep(.034, .036, rd.y) * (1. - smoothstep(.036, .11, rd.y));   // la vitre
+  return c; }
+
+vec3 caoutchouc(vec3 P, vec3 n, float cote, vec3 rd){
+  vec3 l = P - uObj; float cl = cos(uLacet), sl = sin(uLacet); vec2 lp = vec2(l.x * cl + l.z * sl, -l.x * sl + l.z * cl);
+  vec3 N = normalize(n), alb = vec3(.011); float rug = .2;
+  if (cote < .5) { float r = length(lp); vec3 tex = texture2D(uDessus, lp * .5 + .5).rgb; alb = tex * tex * .5 + .011;
+    N = normalize(vec3(l.x, 0., l.z) * smoothstep(.91, 1., r) * 1.4 + vec3(0., 1., 0.));
+  } else if (cote < 1.5) { float ang = atan(lp.y, lp.x), y = l.y / HP;
+    float k = sin(ang * 140. + y * 13.) * sin(ang * 140. - y * 13.);
+    float milieu = smoothstep(.1, .2, y) * (1. - smoothstep(.8, .9, y));
+    vec3 tg = normalize(vec3(-N.z, 0., N.x));
+    N = normalize(N + tg * k * .55 * milieu + vec3(0., 1., 0.) * (smoothstep(.86, 1., y) - (1. - smoothstep(0., .14, y))) * 1.1);
+    alb = vec3(.011 + .012 * (k * .5 + .5) * milieu); rug = .34; }
+  vec3 V = -rd, LS = normalize(vec3(-.3, .78, -.55));
+  float pose = cote > .5 && cote < 1.5 ? .45 + .55 * smoothstep(0., .5, l.y) : 1.;
+  vec3 c = alb * (FROID * 2.4 * max(dot(N, LS), 0.) + eclTube(P, N, RA, RB, ROUGE) * 2. + eclTube(P, N, WA, WB, BLANC) * 2. + vec3(.03, .04, .06) + vec3(.1, .13, .17) * (.5 - .5 * N.y)) * pose;
+  c += FROID * pow(max(dot(N, normalize(LS + V)), 0.), 36.) * (cote < .5 ? .3 : .8) * pose;
+  vec3 R = reflect(rd, N); float fr = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.), k2 = rug * rug * .02;
+  vec2 s = seg(P, R, RA, RB); float an = s.x / max(s.y, 1.); c += ROUGE * exp(-an * an / k2) * (fr * 3.5 + .3) * pose;
+  s = seg(P, R, WA, WB); an = s.x / max(s.y, 1.); c += BLANC * exp(-an * an / k2) * (fr * 3.5 + .3) * pose;
+  return c; }
+
+vec3 poteaux(vec3 ro, vec3 rd, float tmax, float px1, vec3 col, out float cvs, out float tp){
+  cvs = 0.; tp = -1.; vec3 res = col;
+  for (int i = 0; i < 3; i++) {
+    vec3 a = i == 0 ? vec3(-GL, 0., GZ) : i == 1 ? vec3(GL, 0., GZ) : vec3(-GL, GH, GZ);
+    vec3 b = i == 0 ? vec3(-GL, GH, GZ) : vec3(GL, GH, GZ);
+    vec2 s = seg(ro, rd, a, b); float px = s.y * px1 + flouMap(s.y) * .8;
+    if (s.y < tmax + 1.) { float cv = 1. - smoothstep(.8 - px, .8 + px, s.x);
+      if (cv > 0.) { float bord = s.x / .8; vec3 c = (vec3(.5, .015, .03) * (.25 + 1.6 * bord * bord) + BLANC * .05 * bord) * exp(-brume(ro, rd, s.y));
+        res = mix(res, c, cv); cvs = max(cvs, cv); tp = s.y; } } }
+  return res; }
+
+vec3 reflets(vec3 P, vec3 R, float flou){
+  vec3 n; float cote; float t = cyl(P, R, n, cote);
+  if (t > 0.) return caoutchouc(P + R * t, n, cote, R);
+  vec3 c = fond(R) + tubes(P, R, 1e4, flou);
+  float cv, tp; c = poteaux(P, R, 1e4, .004 + flou * .01, c, cv, tp);
+  return c; }
+
+// Rayures de patins : des traits fins, au hasard, dans trois directions
+float rayures(vec2 q, float pz){
+  float r = 0.;
+  for (int i = 0; i < 3; i++) { float fi = float(i); vec2 p = tourne(q, fi * 1.1 + .4) / vec2(7., .8) + fi * 17.3, id = floor(p), f = fract(p);
+    float h = h12(id), y0 = .2 + .6 * h12(id + 3.7), pente = (h12(id + 9.1) - .5) * .5;
+    float d = abs(f.y - y0 - (f.x - .5) * pente - .08 * sin(f.x * 3.1 + h * 6.)), w = .012 + pz;
+    r += step(.4, h) * (.3 + .7 * h) * (1. - smoothstep(0., w, d)) * (.012 / w) * smoothstep(0., .2, f.x) * (1. - smoothstep(.8, 1., f.x)); }
+  return r; }
+
+float ombrePalet(vec3 P, vec3 L){
+  vec2 a = P.xz - uObj.xz, pa = a + L.xz * (uObj.y / L.y), pb = a + L.xz * ((uObj.y + HP) / L.y), ba = pb - pa;
+  float s = clamp(-dot(pa, ba) / max(dot(ba, ba), 1e-5), 0., 1.), d = length(pa + ba * s), w = .07 + .1 * uObj.y;
+  return smoothstep(1. - w, 1. + w, d); }
+
+vec3 glace(vec3 P, vec3 rd, float t, float px1){
+  float px = t * px1, pz = px / max(-rd.y, .02); vec2 q = P.xz; float fin = 1. - smoothstep(.03, .4, pz);
+  vec3 alb = vec3(.5, .6, .7);
+  vec2 qc = q - vec2(0., GZ); float lc = length(qc), devant = step(GZ, P.z);
+  float zone = (1. - smoothstep(48. - pz, 48. + pz, lc)) * devant;
+  float bordz = (1. - smoothstep(.7 - pz, .7 + pz, abs(lc - 48.))) * devant;
+  float ligne = 1. - smoothstep(.7 - pz, .7 + pz, abs(P.z - GZ));
+  alb = mix(alb, vec3(.1, .28, .62), zone * .8);
+  alb = mix(alb, vec3(.6, .02, .045), max(bordz, ligne) * .92);
+  float raie = rayures(q, pz) * fin;
+  float neige = bruit(q * 2.3) * (.6 + .4 * bruit(q * 17.));
+  vec2 dq = q - uObj.xz; float dist = length(dq), bassin = exp(-dist * dist / 360.);
+  vec3 LS = normalize(vec3(-.3, .78, -.55)), N = vec3(0., 1., 0.);
+  float om = ombrePalet(P, LS), occ = 1. - .7 * exp(-max(dist - 1., 0.) * 2.4) * (1. - smoothstep(0., 1.5, uObj.y));
+  vec3 lum = FROID * (.035 + 1.1 * bassin) * om + eclTube(P, N, RA, RB, ROUGE) + eclTube(P, N, WA, WB, BLANC);
+  vec3 c = alb * lum * (.5 + .5 * neige + .8 * raie) * occ;
+  vec3 Nr = normalize(vec3((bruit(q * 1.3) - .5) * .028 + (bruit(q * vec2(7., 1.6)) - .5) * .02 * fin, 1., (bruit(q * 1.7 + 5.) - .5) * .05 + raie * .02));
+  float fr = .05 + .95 * pow(1. - max(dot(-rd, Nr), 0.), 5.);
+  c += reflets(P, reflect(rd, Nr), .35 + raie) * fr * (1. - .45 * min(raie, 1.));
+  return c; }
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy * 2. - uRes) / uRes.y;
+  vec3 F = normalize(uCible - uCam), Rt = normalize(cross(F, vec3(0., 1., 0.))), U = cross(Rt, F);
+  float th = tan(uFov * .5), px1 = 2. * th / uRes.y;
+  vec3 ro = uCam, rd = normalize(F + (Rt * uv.x + U * uv.y) * th);
+  float tg = rd.y < -1e-4 ? -ro.y / rd.y : -1.;
+  vec3 n; float cote, tb = cyl(ro, rd, n, cote), tmax = 3000.; vec3 col;
+  bool surPalet = tb > 0. && (tg < 0. || tb < tg);
+  if (tg > 0.) { col = glace(ro + rd * tg, rd, tg, px1); tmax = tg; } else col = fond(rd);
+  vec3 Pm = ro + rd * min(tmax, 90.) * .6; float volute = fbm(Pm.xz * .04 + vec2(uTemps * .011, -uTemps * .005));
+  vec3 cb = vec3(.009, .012, .02);
+  float tr = exp(-brume(ro, rd, tmax) * (.4 + 1.2 * volute));
+  col = col * tr + cb * (1. - tr);
+  // la cage : filet du fond, filets de côté, poteaux rouges
+  vec3 cfil = vec3(.5, .52, .56);
+  if (rd.z < -1e-4) { float t = (GZ - GP - ro.z) / rd.z; vec3 p = ro + rd * t;
+    if (t > 0. && t < tmax && abs(p.x) < GL && p.y > 0. && p.y < GH) {
+      vec2 m = p.xy, dv = m - vec2(20.5, 28.5); float r = length(dv);
+      float onde = sin(r * 1.2 - uTir * 16.) * exp(-r * .09) * uTir * (1. - uTir) * 4.;
+      m += dv / max(r, .01) * onde * 1.4;
+      float a = maille(m, 1.2, .06, t * px1 + flouMap(t));
+      col = mix(col, cfil * (.35 + .45 * smoothstep(0., GH, p.y) + onde * .3) * exp(-brume(ro, rd, t)), a); } }
+  for (int i = 0; i < 2; i++) { float xs = i == 0 ? -GL : GL;
+    if (abs(rd.x) > 1e-4) { float t = (xs - ro.x) / rd.x; vec3 p = ro + rd * t;
+      if (t > 0. && t < tmax && p.z < GZ && p.z > GZ - GP && p.y > 0. && p.y < GH) {
+        float a = maille(p.zy, 1.2, .06, t * px1 / max(abs(rd.x), .08) + flouMap(t)) * .8;
+        col = mix(col, cfil * (.3 + .4 * smoothstep(0., GH, p.y)) * exp(-brume(ro, rd, t)), a); } } }
+  float cv, tp; col = poteaux(ro, rd, tmax, px1, col, cv, tp);
+  if (rd.z < -1e-4) for (int i = 0; i < 3; i++) { float fi = float(i), t = (-118. + 46. * fi - ro.z) / rd.z;
+    if (t > 2. && t < tmax && !(surPalet && tb < t)) { vec3 p = ro + rd * t;
+      float d = fbm(vec2(p.x * .045 - uTemps * .014 + fi * 5.7, p.y * .22 + uTemps * .006 + fi * 2.3));
+      float a = smoothstep(.42, .85, d) * exp(-max(p.y, 0.) * .16) * smoothstep(2., 18., t) * .5;
+      vec3 ur = RB - RA, uw = WB - WA; vec3 lr = RA + ur * clamp(dot(p - RA, ur) / dot(ur, ur), 0., 1.) - p, lw = WA + uw * clamp(dot(p - WA, uw) / dot(uw, uw), 0., 1.) - p;
+      col = mix(col, FROID * .035 + ROUGE * 26. / (dot(lr, lr) + 90.) + BLANC * 22. / (dot(lw, lw) + 90.), a); } }
+  col += tubes(ro, rd, tmax, 0.) * exp(-brume(ro, rd, min(tmax, 80.)) * .5);
+  if (surPalet) { vec3 c = caoutchouc(ro + rd * tb, n, cote, rd); float trb = exp(-brume(ro, rd, tb)); col = c * trb + cb * (1. - trb); }
+  gl_FragColor = vec4(finition(col), 1.);
+}`;
+
+  // ================= Les matières =================
+  // Le dessus du palet : l'anneau rouge, le coin de lucarne et le nom
+  function dessusPalet(gl) {
+    var tex = gl.createTexture(), c = document.createElement('canvas'); c.width = c.height = 512; var x = c.getContext('2d');
+    function peindre() {
+      x.fillStyle = '#060606'; x.fillRect(0, 0, 512, 512);
+      x.strokeStyle = '#ff2d46'; x.lineWidth = 9; x.beginPath(); x.arc(256, 256, 204, 0, 7); x.stroke();
+      x.lineWidth = 3; x.beginPath(); x.arc(256, 256, 186, 0, 7); x.stroke();
+      x.lineWidth = 16; x.lineCap = 'square'; x.beginPath(); x.moveTo(170, 196); x.lineTo(170, 150); x.lineTo(232, 150); x.stroke();   // le coin en haut du but
+      x.fillStyle = '#ecebe6'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 112px "Barlow Condensed", "Arial Narrow", sans-serif';
+      if ('letterSpacing' in x) x.letterSpacing = '5px';
+      x.fillText('LUCARNE', 258, 270);
+      x.fillStyle = '#ff2d46'; x.font = '700 30px "Barlow Condensed", "Arial Narrow", sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '9px';
+      x.fillText('BUTEURS NHL', 258, 352);
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      encore = true;
+    }
+    peindre();
+    if (document.fonts && document.fonts.load) document.fonts.load('800 112px "Barlow Condensed"').then(peindre, function () {});
+    return tex;
+  }
+
+  // ================= La mise en scène =================
+  var scene = el('section', 'scene'), plateau = el('div', 'plateau'), toile = el('canvas', 'rendu'), plans = el('div', 'plans'), reperes = el('ol', 'reperes');
+  toile.setAttribute('aria-hidden', 'true'); reperes.setAttribute('aria-hidden', 'true');
+  var indice = el('p', 'defiler', 'Défiler'), sauter = el('button', 'sauter', 'Voir le tableau'); sauter.type = 'button';
+  plateau.append(toile, el('div', 'pellicule'), plans, reperes, indice, sauter); scene.append(plateau);
+  main.parentNode.insertBefore(scene, main);
+  var W = 0, H = 0, debut = 0, course = 1, forme = 0, qualite = 1;   // forme : 0 = écran large, 1 = écran en hauteur
+  sauter.addEventListener('click', function () { scrollTo({ top: debut + scene.offsetHeight - 70, behavior: calme ? 'auto' : 'smooth' }); });
+
+  var gl = null, U = {}, encore = true;
+  try { gl = toile.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch (e) {}
+  if (gl) {
+    var compiler = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error('scène 3D', gl.getShaderInfoLog(s)); return null; } return s; };
+    var vs = compiler(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'), fs = compiler(gl.FRAGMENT_SHADER, HOCKEY), prog = gl.createProgram();
+    if (vs && fs) { gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog); }
+    if (!vs || !fs || !gl.getProgramParameter(prog, gl.LINK_STATUS)) { if (vs && fs) console.error('scène 3D', gl.getProgramInfoLog(prog)); gl = null; }
+    else {
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      var loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      ['uRes', 'uCam', 'uCible', 'uObj', 'uFov', 'uTemps', 'uTir', 'uLacet', 'uDessus'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+      gl.activeTexture(gl.TEXTURE0);
+      dessusPalet(gl); gl.uniform1i(U.uDessus, 0);
+    }
+  }
+  if (!gl) scene.classList.add('sans-relief');
+
+  // Ce que la scène affiche est relu dans la page : les chiffres sont donc ceux du tableau, à l'identique
+  var signature = '', nbPlans = 1;
+  function lire() {
+    var faits = [], top = [], texte = '';
+    var b = $('#f-match button');
+    if (b) [$('.eq', b), $('.st', b)].forEach(function (x) { var t = x.textContent.split(' '); faits.push([t[0], t.slice(1).join(' ')]); });
+    texte = $('#titre').textContent + '. ' + $('#sous-titre').textContent.replace(/^Lucarne · /, '');
+    [].slice.call(document.querySelectorAll('#lignes tr'), 0, 3).forEach(function (tr) {
+      if (!$('.nom', tr)) return; var etat = ($('.etat', tr) || {}).textContent || '';
+      top.push({ nom: $('.nom', tr).textContent, p: $('.proba', tr).textContent, mini: /se tente dès/.test(etat) ? 'Se tente dès ' + $('.value', tr).textContent : '', lieu: ($('.c-joueur .detail', tr) || {}).textContent || '' });
+    });
+    if (top[0]) faits.push([top[0].p, 'chance la plus haute']);
+    var s = JSON.stringify([faits, top, texte]); if (s === signature) return; signature = s;
+    var intro = el('div', 'plan intro'), liste = el('ul', 'faits');
+    faits.forEach(function (f) { var li = el('li'); li.append(el('b', null, f[0]), el('span', null, f[1])); liste.append(li); });
+    intro.append(el('p', 'sur-titre', 'Buteurs de la nuit'), el('h2', 'marque-scene', 'Lucarne'), el('p', 'accroche', texte), liste);
+    var tous = [intro].concat(top.map(function (j, i) {
+      var d = el('div', 'plan joueur'), chiffre = el('p', 'chiffre-scene'), pm = j.p.match(/^(.*?)(\s*%)$/);
+      if (pm) chiffre.append(pm[1], el('small', null, pm[2])); else chiffre.textContent = j.p;
+      d.append(el('p', 'rang-scene', '0' + (i + 1) + ' / 0' + top.length), el('h3', 'nom-scene', j.nom), el('p', 'lieu-scene', j.lieu), chiffre);
+      if (j.mini) d.append(el('p', 'mini-scene', j.mini)); return d;
+    }));
+    plans.replaceChildren.apply(plans, tous); nbPlans = tous.length;
+    reperes.replaceChildren.apply(reperes, tous.map(function () { return el('li'); }));
+    scene.style.setProperty('--plans', nbPlans);
+    mesurer();
+  }
+
+  // Positions de caméra, une par plan, comptées depuis l'objet : p = où elle est, c = ce qu'elle vise, f = ouverture
+  var CAMS = [
+    { p: [-1.7, 1.3, 7.6], c: [-1.55, .6, 0], f: .46 }, { p: [-5.2, .8, 4.8], c: [-1.35, .4, 0], f: .46 },
+    { p: [-1.35, 5.6, 4.4], c: [-1.3, 0, 0], f: .48 }, { p: [-2.9, .5, 4.3], c: [-1.3, .45, 0], f: .46 }
+  ];
+  var FIN = { p: [8, 13, -208], but: [20.5, 28.5, -253.5], f: .5 };
+  var TIR = .9, PAS = 1.5;
+  function mesurer() {
+    W = plateau.clientWidth || innerWidth; H = plateau.clientHeight || innerHeight; forme = Math.min(1, Math.max(0, (1.5 - W / H) / .8));
+    var y = 0, e = scene; while (e) { y += e.offsetTop; e = e.offsetParent; } debut = y; course = Math.max(1, scene.offsetHeight - H);
+    if (gl) {
+      var ech = Math.min(Math.max(devicePixelRatio || 1, 1.5), 2) * qualite; ech = Math.min(ech, Math.sqrt(3.4e6 / (W * H)));
+      toile.width = Math.max(2, Math.round(W * ech)); toile.height = Math.max(2, Math.round(H * ech)); gl.viewport(0, 0, toile.width, toile.height);
+    }
+    encore = true; image(performance.now());
+  }
+  var dernPos = -1, sauts = 0, tPrec = 0, lent = 0, compte = 0;
+  function image(t) {
+    if (scene.hidden || !W) return;
+    var T = nbPlans - 1 + TIR, p = calme ? 0 : Math.min(1, Math.max(0, (scrollY - debut) / course)), pos = p * T, n = nbPlans - 1;
+    // les textes
+    [].forEach.call(plans.children, function (d, i) { var o = calme ? 1 : 1 - sst(.24, .46, Math.abs(pos - i) * (i === n && pos > n ? 2.2 : 1)); d.style.setProperty('--o', o.toFixed(3)); d.style.visibility = o < .01 ? 'hidden' : 'visible'; });
+    [].forEach.call(reperes.children, function (li, i) { li.classList.toggle('ici', Math.round(Math.min(pos, n)) === i); });
+    indice.style.opacity = pos < .12 ? 1 : 0;
+    plateau.style.setProperty('--fin', sst(0, .4, (pos - n) / TIR).toFixed(3));
+    if (!gl) return;
+    if (pos === dernPos && !encore && (calme || ++sauts % 2)) return;   // au repos : une image sur deux
+    dernPos = pos; encore = false;
+    var temps = calme ? 0 : t / 1000, roul = Math.min(pos, n), i = Math.max(0, Math.min(CAMS.length - 2, Math.floor(roul))), f = sst(.08, .92, roul - i);
+    var A = CAMS[Math.min(i, CAMS.length - 1)], B = CAMS[Math.min(i + 1, CAMS.length - 1)], bx = -PAS * roul;
+    var cam = mix3(A.p, B.p, f), cible = mix3(A.c, B.c, f), fov = A.f + (B.f - A.f) * f;
+    var k = forme;   // écran en hauteur : la caméra recule, l'objet passe au centre, dans la moitié haute
+    cam[0] *= 1 - .7 * k; cam[2] *= 1 + .75 * k; cam[1] *= 1 + .25 * k; cible[0] *= 1 - k; cible[1] -= 1.25 * k; fov *= 1 + .45 * k;
+    cam[0] += bx + Math.sin(temps * .31) * .05; cam[1] += Math.sin(temps * .23 + 1) * .025; cible[0] += bx;
+    var obj = [bx, 0, 0], tir = 0, tour = PAS * roul, s = Math.min(1, Math.max(0, (pos - n) / TIR));
+    if (s > 0) {   // le tir : l'objet file vers la cage, la caméra le suit
+      var e = 1 - Math.pow(1 - Math.min(s / .7, 1), 2.4), g = sst(0, 1, s), but = FIN.but;
+      obj = [bx + (but[0] - bx) * e, but[1] * e * e, but[2] * e];
+      tir = Math.min(1, Math.max(0, (s - .7) / .3)); tour += e * 16;
+      if (tir > 0) { obj[1] = but[1] - but[1] * Math.pow(Math.min(tir / .7, 1), 2); obj[2] = but[2] + 3 * sst(0, .7, tir); }
+      var loin = mix3(FIN.p, [FIN.p[0] * .6 + but[0] * .4, FIN.p[1], FIN.p[2] + 26], k);
+      cam = mix3(cam, loin, g); cible = mix3(cible, [obj[0] * .8 + but[0] * .2 - 6 * (1 - k), Math.max(obj[1], 17), obj[2]], sst(0, .45, s)); fov += (FIN.f * (1 + .45 * k) - fov) * g;
+    }
+    gl.uniform2f(U.uRes, toile.width, toile.height); gl.uniform3fv(U.uCam, cam); gl.uniform3fv(U.uCible, cible); gl.uniform3fv(U.uObj, obj);
+    gl.uniform1f(U.uFov, fov); gl.uniform1f(U.uTemps, temps % 3600); gl.uniform1f(U.uTir, tir);
+    gl.uniform1f(U.uLacet, -.3 + roul * Math.PI + (s > 0 ? e * 9 : 0));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function boucle(t) {
+    var b = scene.getBoundingClientRect(), vu = !scene.hidden && b.bottom > 0 && b.top < innerHeight;
+    document.documentElement.classList.toggle('sur-scene', !scene.hidden && b.bottom > 90);
+    if (vu && !document.hidden) {
+      image(t);
+      // si l'appareil peine (les images arrivent trop lentement), on allège le dessin
+      if (gl && tPrec && t - tPrec < 250) { lent += t - tPrec; if (++compte === 40) { if (lent / 40 > 26 && qualite > .45) { qualite *= .8; setTimeout(mesurer, 0); } lent = compte = 0; } }
+      tPrec = t;
+    } else tPrec = 0;
+    requestAnimationFrame(boucle);
+  }
+  function visible() { scene.hidden = !!(vue && vue.hidden); }
+  new MutationObserver(function () { visible(); lire(); }).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'], characterData: true });
+  addEventListener('resize', mesurer);
+  setTimeout(function () { visible(); lire(); mesurer(); requestAnimationFrame(boucle); }, 150);
+})();
+</script>
 <script src="regles.js"></script>
 <script src="donnees.js"></script>
 <script>
