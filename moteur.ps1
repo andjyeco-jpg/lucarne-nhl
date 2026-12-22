@@ -126,6 +126,7 @@ catch { Write-Host "Scores des matchs passés indisponibles : $($_.Exception.Mes
 $resultats = New-Object 'System.Collections.Generic.Dictionary[long,int[]]'
 foreach ($l in $connus.Values) { $c = $l.Split("`t"); $resultats[[long]$c[0]] = [int[]]@([int]$c[2], [int]$c[3], [int]($c[4] -ne 'REG')) }
 $m = [Modele]::Construire($rangees, $passes, $Jour, $debut, $resultats)
+$veille = [Modele]::JourAvant($Jour) # une équipe qui a joué la veille marque moins contre une équipe reposée (voir modele.cs)
 
 $dernier = @{}
 foreach ($r in $rangees) {
@@ -230,17 +231,18 @@ foreach ($g in $matchs) {
         Write-Host "  $eq : compo NHL.com incomplète, ajouté depuis le dernier match : $(($candidats | ForEach-Object { $_.Nom }) -join ', ')"
       }
     }
-    $infos[$c] = [ordered]@{equipe = $eq; confirme = $confirme; gardien = $gardien; absents = $absents; inconnus = @($inconnus) }
+    $fat = $m.AJoueLe($eq, $veille); $fatAdv = $m.AJoueLe($cotes[$c].Adv, $veille)
+    $infos[$c] = [ordered]@{equipe = $eq; confirme = $confirme; gardien = $gardien; absents = $absents; inconnus = @($inconnus); veille = $fat }
     $buts = 0.0
     foreach ($v in $trouve.Values) {
-      $p = $m.Projeter($v.O.Id, $v.O.Def, $cotes[$c].Adv, $cotes[$c].Dom)
+      $p = $m.Projeter($v.O.Id, $v.O.Def, $cotes[$c].Adv, $cotes[$c].Dom, $fat, $fatAdv)
       $buts -= [math]::Log(1 - $p.P)
       $cb = Find-Cote $v.O.Nom
       $joueurs.Add([ordered]@{id = $v.O.Id; nom = $v.O.Nom; eq = $eq; m = $g.id; l = $v.L; d = [bool]$v.O.Def; p = [math]::Round(100 * $p.P, 1); toi = [math]::Round($p.Toi, 1); t = [math]::Round($p.Tirs, 1); b = $p.Buts; mj = $p.Matchs; b5 = $p.Buts5; lab = $lab[(Get-Cle $v.O.Nom)]; bc = $cb.Un; bc2 = $cb.Deux })
     }
     # Joueur non reconnu dans la composition : compté comme un débutant moyen à son poste
     $defs = @($trouve.Values | Where-Object { $_.O.Def }).Count
-    for ($x = $trouve.Count; $x -lt 18 -and $trouve.Count; $x++) { $buts -= [math]::Log(1 - $m.Projeter(0, ($defs -lt 6), $cotes[$c].Adv, $cotes[$c].Dom).P); $defs++ }
+    for ($x = $trouve.Count; $x -lt 18 -and $trouve.Count; $x++) { $buts -= [math]::Log(1 - $m.Projeter(0, ($defs -lt 6), $cotes[$c].Adv, $cotes[$c].Dom, $fat, $fatAdv).P); $defs++ }
     $infos[$c].buts = [math]::Round($buts, 2)
   }
   $scores = @{}

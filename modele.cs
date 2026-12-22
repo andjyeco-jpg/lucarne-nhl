@@ -1,6 +1,8 @@
-// Modele buteur NHL : lambda = temps de glace x tirs par minute x reussite au tir x adversaire x domicile
+// Modele buteur NHL : lambda = temps de glace x tirs par minute x reussite au tir x adversaire x domicile x fatigue
 // Probabilite de marquer au moins un but = 1 - exp(-lambda)
 // Reglages choisis sur les matchs du 12/10 au 11/11/2026, controles sur les matchs suivants.
+// Fatigue : une equipe qui a joue la veille contre une equipe reposee marque moins (x 0,925), son adversaire plus (x 1,044).
+// Reglage sur les 568 matchs de ce type des saisons 2024-25 et 2025-26 (buts par equipe, domicile et exterieur separes), controle sur 2026-27.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -58,7 +60,7 @@ public static class Scores {
 }
 
 public class Modele {
-    const double DemiVieToi = 8, DemiVieTirs = 40, MinPasse = 500, PoidsMoyenneTir = 80, PoidsAdv = 50, Domicile = 1.03, Echelle = 0.988;
+    const double DemiVieToi = 8, DemiVieTirs = 40, MinPasse = 500, PoidsMoyenneTir = 80, PoidsAdv = 50, Domicile = 1.03, Echelle = 0.988, Fatigue = 0.925, AdvFatigue = 1.044;
 
     class Etat { public double wToi, wN, S, T; public int G, Tirs, N; public List<int> Derniers = new List<int>(); }
     readonly Dictionary<int, Etat> etats = new Dictionary<int, Etat>();
@@ -71,6 +73,8 @@ public class Modele {
     public double ButeursPrevus; public int ButeursReels, Cas;
     public string DateVeille = ""; public List<Veille> DerniereSoiree = new List<Veille>();
     public BilanScores Exacts = new BilanScores();
+    // Date du dernier match de chaque equipe (avant "jour") : sert a savoir qui a joue la veille
+    public readonly Dictionary<string, string> DernierMatch = new Dictionary<string, string>();
 
     Modele(Dictionary<int, Passe> p) { passes = p; }
 
@@ -94,7 +98,12 @@ public class Modele {
         }
     }
 
-    public Projection Projeter(int id, bool def, string adv, bool dom) {
+    public static string JourAvant(string jour) { return DateTime.ParseExact(jour, "yyyy-MM-dd", CultureInfo.InvariantCulture).AddDays(-1).ToString("yyyy-MM-dd"); }
+    public bool AJoueLe(string equipe, string date) { string d; return DernierMatch.TryGetValue(equipe, out d) && d == date; }
+
+    public Projection Projeter(int id, bool def, string adv, bool dom) { return Projeter(id, def, adv, dom, false, false); }
+    // fatigue : l'equipe du joueur a joue la veille ; advFatigue : son adversaire a joue la veille. Les deux a la fois : rien ne change.
+    public Projection Projeter(int id, bool def, string adv, bool dom, bool fatigue, bool advFatigue) {
         Etat s; if (!etats.TryGetValue(id, out s)) s = new Etat();
         Passe q; if (!passes.TryGetValue(id, out q)) q = new Passe();
         double tirsPoste = def ? 0.0750 : 0.1200, reussitePoste = def ? 0.058 : 0.125;
@@ -104,7 +113,8 @@ public class Modele {
         double reussite = (s.G + 0.7 * q.G1 + 0.4 * q.G2 + PoidsMoyenneTir * reussitePoste) / (s.Tirs + 0.7 * q.S1 + 0.4 * q.S2 + PoidsMoyenneTir);
         double fAdv = 1, e;
         if (totalMatchs > 60 && encaisses.TryGetValue(adv, out e)) { double moy = totalButs / totalMatchs; fAdv = (e + PoidsAdv * moy) / (joues[adv].Count + PoidsAdv) / moy; }
-        double lambda = toi * tirsMin * reussite * fAdv * (dom ? Domicile : 1 / Domicile) * Echelle;
+        double fFatigue = fatigue == advFatigue ? 1 : fatigue ? Fatigue : AdvFatigue;
+        double lambda = toi * tirsMin * reussite * fAdv * (dom ? Domicile : 1 / Domicile) * fFatigue * Echelle;
         return new Projection { P = 1 - Math.Exp(-lambda), Toi = toi, Tirs = toi * tirsMin, Buts = s.G, Matchs = s.N, Buts5 = s.Derniers.Sum() };
     }
 
@@ -116,6 +126,7 @@ public class Modele {
         s.Derniers.Add(r.Buts); if (s.Derniers.Count > 5) s.Derniers.RemoveAt(0);
         if (!encaisses.ContainsKey(r.Adv)) { encaisses[r.Adv] = 0; joues[r.Adv] = new HashSet<long>(); }
         encaisses[r.Adv] += r.Buts; totalButs += r.Buts; if (joues[r.Adv].Add(r.Match)) totalMatchs++;
+        DernierMatch[r.Equipe] = r.Date;
     }
 
     // Construit le modele avec les seuls matchs joues avant "jour" ; le bilan compare chaque prevision au resultat reel.
@@ -131,8 +142,9 @@ public class Modele {
             bool bilan = string.CompareOrdinal(g.Key, debutBilan) >= 0;
             // Buts attendus de chaque equipe : somme des joueurs alignes, comme pour les matchs du soir
             Dictionary<long, double[]> attendus = new Dictionary<long, double[]>();
+            string veille = JourAvant(g.Key);
             if (bilan || g.Key == derniere) foreach (Rangee r in g) {
-                double p = m.Projeter(r.Id, r.Def, r.Adv, r.Dom).P; int y = r.Buts > 0 ? 1 : 0;
+                double p = m.Projeter(r.Id, r.Def, r.Adv, r.Dom, m.AJoueLe(r.Equipe, veille), m.AJoueLe(r.Adv, veille)).P; int y = r.Buts > 0 ? 1 : 0;
                 if (bilan) {
                     int k = 0; while (p >= borne[k + 1]) k++;
                     sp[k] += p; sy[k] += y; n[k]++; m.ButeursPrevus += p; m.ButeursReels += y; m.Cas++;
