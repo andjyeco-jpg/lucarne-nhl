@@ -191,13 +191,13 @@ foreach ($g in $matchs) {
       if ($parInit.ContainsKey($ki)) { $parInit[$ki] = $null } else { $parInit[$ki] = $o }
     }
     foreach ($p in $ro.goalies) { $gardiens[(Get-Cle "$($p.firstName.default) $($p.lastName.default)")] = "$($p.firstName.default) $($p.lastName.default)" }
-    $trouve = @{}; $inconnus = @(); $gardien = $null; $absents = $null
+    $trouve = @{}; $inconnus = @(); $gardien = $null; $absents = $null; $retires = ''
     if ($blocs.Count -ge 2) {
       $trio = 0; $paire = 0
       foreach ($ligne in ($blocs[$c] -split "`n")) {
         $t = $ligne.Trim(); if (-not $t) { continue }
         if ($t -match '^Injured:\s*(.+)$') { $absents = (($Matches[1] -replace '\s*\([^)]*\)', '') -replace '(?i)^none$', '').Trim(); continue }
-        if ($t -match '^(Scratched|Suspended)') { continue }
+        if ($t -match '^(?:Scratched|Suspended):?\s*(.*)$') { $retires += ',' + ($Matches[1] -replace '\s*\([^)]*\)', ''); continue }
         $noms = @($t -split '\s*--\s*|\s+[\u2013\u2014]\s+' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
         if ($noms.Count -eq 1 -and $gardiens.ContainsKey((Get-Cle $t))) { if (-not $gardien) { $gardien = $gardiens[(Get-Cle $t)] }; continue }
         if ($noms.Count -gt 3 -or ($noms.Count -eq 1 -and $gardien)) { continue }
@@ -217,6 +217,18 @@ foreach ($g in $matchs) {
     if (-not $confirme) {
       $trouve = @{}; $inconnus = @(); $gardien = $null
       if ($dernier[$eq]) { foreach ($r in $dernier[$eq].Joueurs.Values) { $trouve[$r.Id] = @{O = [pscustomobject]@{Id = $r.Id; Nom = $r.Nom; Def = $r.Def }; L = $(if ($r.Def) { 'D' } else { '' }) } } }
+    }
+    elseif ($trouve.Count -lt 18 -and $dernier[$eq]) {
+      # Compo NHL.com incomplète (le 21/12, Stone oublié et Bowman écrit deux fois) : on reprend, poste par poste,
+      # les joueurs du dernier match ni blessés ni écartés, seulement s'il y en a juste assez pour boucher le trou
+      $exclus = @{}; foreach ($n in "$absents$retires".Split(',')) { $k = Get-Cle $n; if ($k) { $exclus[$k] = $true } }
+      foreach ($def in $false, $true) {
+        $manque = $(if ($def) { 6 } else { 12 }) - @($trouve.Values | Where-Object { $_.O.Def -eq $def }).Count
+        $candidats = @($dernier[$eq].Joueurs.Values | Where-Object { $_.Def -eq $def -and -not $trouve.ContainsKey($_.Id) -and -not $exclus[(Get-Cle $_.Nom)] })
+        if ($manque -le 0 -or $candidats.Count -eq 0 -or $candidats.Count -gt $manque) { continue }
+        foreach ($r in $candidats) { $trouve[$r.Id] = @{O = [pscustomobject]@{Id = $r.Id; Nom = $r.Nom; Def = $r.Def }; L = $(if ($r.Def) { 'D' } else { '' }) } }
+        Write-Host "  $eq : compo NHL.com incomplète, ajouté depuis le dernier match : $(($candidats | ForEach-Object { $_.Nom }) -join ', ')"
+      }
     }
     $infos[$c] = [ordered]@{equipe = $eq; confirme = $confirme; gardien = $gardien; absents = $absents; inconnus = @($inconnus) }
     $buts = 0.0
