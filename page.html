@@ -288,7 +288,7 @@ h1 { font-size: 22px; margin: 0; letter-spacing: .02em; }
 .plateau { position: sticky; top: 0; height: 100svh; overflow: hidden; background: #050607; }
 .rendu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .sans-relief .plateau { background: radial-gradient(60vw 50vh at 68% 58%, rgb(255 255 255 / .12), transparent 70%), radial-gradient(40vw 30vh at 74% 20%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%), #050607; }
-.pellicule { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, var(--fond, #0a0a0b), transparent 16%), linear-gradient(180deg, rgb(3 4 5 / .55), transparent 14%); }
+.pellicule { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, var(--fond, #0a0a0b), transparent 16%), linear-gradient(180deg, rgb(3 4 5 / .84), rgb(3 4 5 / .62) var(--entete, 64px), transparent calc(var(--entete, 64px) + 36px)); }
 .pellicule::before { content: ""; position: absolute; inset: 0; opacity: calc(1 - var(--fin, 0)); background: linear-gradient(90deg, rgb(3 4 5 / .8), rgb(3 4 5 / .32) 36%, transparent 58%); }
 .plans { position: absolute; inset: 0; pointer-events: none; }
 .plan { position: absolute; left: max(24px, 5.5vw); bottom: max(76px, 13vh); width: min(46vw, 640px); opacity: var(--o, 0); transform: translateY(calc((1 - var(--o, 0)) * 28px)); color: #f3f3f1; }
@@ -321,7 +321,7 @@ main { position: relative; background: var(--fond, #0a0a0b); }
 
 @media (max-width: 760px), (max-aspect-ratio: 11/10) {
   .plan { left: 20px; right: 20px; width: auto; bottom: calc(var(--bas, 0px) + 84px); }
-  .pellicule { background: linear-gradient(0deg, var(--fond, #0a0a0b), transparent 12%), linear-gradient(180deg, rgb(3 4 5 / .6), transparent 16%); }
+  .pellicule { background: linear-gradient(0deg, var(--fond, #0a0a0b), transparent 12%), linear-gradient(180deg, rgb(3 4 5 / .84), rgb(3 4 5 / .62) var(--entete, 64px), transparent calc(var(--entete, 64px) + 36px)); }
   .pellicule::before { background: linear-gradient(0deg, rgb(3 4 5 / .92) 0, rgb(3 4 5 / .86) 34%, rgb(3 4 5 / .58) 50%, transparent 68%); }
   .marque-scene { font-size: clamp(40px, 13vw, 64px); }
   .nom-scene { font-size: clamp(30px, 9.5vw, 48px); }
@@ -361,8 +361,9 @@ body { background: #0a0a0b; }
 @media (max-width: 760px) { .marque-scene { font-size: clamp(60px, 21vw, 96px); } .nom-scene { font-size: clamp(40px, 13vw, 64px); } .chiffre-scene { font-size: clamp(80px, 27vw, 128px); } }
 @media (max-width: 860px) { :root { --bas: 58px; } }
 .sur-titre, .rang-scene, .chiffre-scene small { color: #ff5a6e; }
-/* Écrans moyens (petit portable, téléphone couché) : le tableau tient dans la largeur, la colonne Value ne déborde plus à droite */
-@media (min-width: 861px) and (max-width: 1180px) {
+/* Écrans moyens (petit portable, téléphone couché) : le tableau tient dans la largeur, la colonne Value ne déborde plus à droite.
+   Ce mode serré va jusqu'au grand écran (1280 px) : il laisse la place du portrait devant le nom. */
+@media (min-width: 861px) and (max-width: 1279.98px) {
   .cadre { padding: 0 18px; }
   .soir td, .soir th { padding-left: 6px; padding-right: 6px; }
   .soir td:first-child, .soir th:first-child { padding-left: 16px; }
@@ -376,6 +377,42 @@ body { background: #0a0a0b; }
   .proba { font-size: 28px; }
   .soir td, .soir th { padding-left: 5px; padding-right: 5px; }
 }
+
+/* ===== Les écrans géants et les portraits (décembre 2026) =====
+   Le palet remonte la glace vers la cage et passe sous trois écrans suspendus, un par joueur. La photo de chaque écran vient en direct
+   du site de la NHL : elle est posée derrière la scène, qui est percée à l'endroit de l'écran. Dans le tableau, un petit portrait
+   devant chaque nom. Aucune de ces règles ne touche aux chiffres. */
+.ecrans { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }   /* z-index : les photos restent ensemble sous la scène, quel que soit leur ordre entre elles */
+.ecran { position: absolute; left: 0; top: 0; height: 729px; transform-origin: 0 0; will-change: transform; overflow: hidden; background: #0b0c0f; visibility: hidden; }
+.ecran img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.95) contrast(1.06) brightness(calc(1.06 + var(--eclat, 0) * .7)); }
+.ecran.buste { background: radial-gradient(circle at 50% 42%, #2b2c33, #0b0c0f 70%); }
+.ecran.buste img { object-fit: contain; object-position: 50% 100%; }
+/* Sans relief ou sans mouvement : la photo se range au-dessus du texte de chaque joueur */
+.photo-plan { display: none; height: min(32svh, 300px); width: auto; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; margin: 0 0 22px; background: #0b0c0f; }
+.sans-relief .photo-plan { display: block; }
+.sans-relief .ecrans { display: none; }
+@media (prefers-reduced-motion: reduce) { .photo-plan { display: block; } .ecrans { display: none; } }
+
+/* Le portrait devant chaque nom du tableau. Les règles se suivent du plus large au plus étroit, chacune corrige la précédente :
+   aucune largeur de fenêtre, même à virgule (écran à 125 %), ne tombe entre deux règles.
+   Fenêtre moyenne d'abord : un petit portrait calé à gauche du nom et du match ; la ligne de forme repasse dessous, sur toute la largeur. */
+.soir { --tete: 36px; }
+.portrait { position: relative; float: left; top: 3px; width: var(--tete); height: var(--tete); margin: 0 10px 2px 0; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 28%, #303138, #151518 74%); }
+.portrait::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); }
+.portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.portrait.sans::before { content: attr(data-i); position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px/1 var(--affiche); letter-spacing: .04em; color: #a3a3ad; }
+tr.commence .portrait img { filter: grayscale(1) brightness(.72); }
+.c-joueur .detail + .detail { clear: left; }
+/* La colonne du joueur se sert avant la piste, jusqu'à la largeur où le nom tient à côté du portrait ; la piste garde de quoi écrire ses deux légendes sur une ligne chacune */
+.soir td.c-joueur { width: 214px; }
+.soir .c-piste .multi { min-width: 207px; }
+/* Grand écran : le portrait en grand, centré sur la hauteur de la ligne ; la colonne du joueur s'élargit d'autant, pour que ses lignes de texte ne se replient pas davantage */
+@media (min-width: 1280px) { .soir { --tete: 46px; } .soir td.c-joueur { position: relative; padding-left: 82px; width: 262px; } .portrait { position: absolute; float: none; left: 22px; top: 50%; margin: calc(var(--tete) / -2) 0 0; } .soir .c-piste .multi { min-width: 0; } }
+@media (max-width: 1159.98px) { .soir { --tete: 32px; } .portrait { margin-right: 8px; } .soir td.c-joueur { width: 208px; } }
+@media (max-width: 1079.98px) { .soir .c-piste .multi { min-width: 0; } }   /* plus assez de place pour les deux à la fois : les légendes de la piste repassent sur deux lignes, le nom garde sa place */
+@media (max-width: 1019.98px) { .portrait { display: none; } .soir td.c-joueur { width: auto; } }   /* tableau trop serré : la colonne du nom est trop étroite pour un portrait */
+/* Téléphone : le portrait revient, à gauche du nom et du match */
+@media (max-width: 860px) { .soir { --tete: 40px; } .soir td.c-joueur { padding-left: 0; } .portrait { display: block; top: 2px; margin: 0 12px 4px 0; } }
 </style>
 </head>
 <body>
@@ -420,8 +457,9 @@ body { background: #0a0a0b; }
   <section id="bilan" hidden></section>
 </main>
 <script>
-// Scène d'ouverture « cinéma » de Lucarne : un palet sur la glace, sous les tubes lumineux, que la caméra suit quand on fait défiler.
-// Dessinée par la carte graphique (WebGL), sans image ni bibliothèque. Ne calcule rien : les textes sont relus dans la page.
+// Scène d'ouverture « cinéma » de Lucarne : un palet remonte la glace vers la cage, sous les tubes lumineux, et passe sous trois écrans géants,
+// un par joueur. Dessinée par la carte graphique (WebGL), sans bibliothèque ; seules les photos des écrans viennent du site de la NHL.
+// Ne calcule rien : les textes sont relus dans la page.
 (function () {
   'use strict';
   var calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -461,10 +499,25 @@ vec3 finition(vec3 col){
 
   var HOCKEY = `precision highp float;
 uniform vec2 uRes; uniform vec3 uCam, uCible, uObj; uniform float uFov, uTemps, uTir, uLacet; uniform sampler2D uDessus;
-const float GZ = -240., GL = 24., GH = 32., GP = 16., HP = .66, BA = .0024, BB = .1;
-const vec3 ROUGE = vec3(1., .03, .07), BLANC = vec3(1., .9, .76), FROID = vec3(.6, .78, 1.);
+uniform vec3 uEcr[2]; uniform float uOn[2], uVie[2]; uniform vec2 uDemi;   // deux écrans à la fois : celui du joueur présenté et le suivant
+uniform float uBut;   // où se trouve la ligne de but, le long de la glace
+#define GZ uBut
+const float GL = 24., GH = 32., GP = 16., HP = .66, BA = .0024, BB = .1, CADRE = .55;
+const vec3 ROUGE = vec3(1., .03, .07), BLANC = vec3(1., .9, .76), FROID = vec3(.6, .78, 1.), ECRAN = vec3(.62, .7, .84);
 const vec3 RA = vec3(-86., 2.6, -62.), RB = vec3(-36., 2.6, -84.), WA = vec3(33., 1.2, -58.), WB = vec3(60., 40., -78.);
+const vec3 EU = vec3(0., .9856, .1692), EN = vec3(0., -.1692, .9856);   // les écrans penchent vers la glace : leur haut, leur face
 ` + COMMUN + `
+// Les écrans suspendus. Renvoie la distance le long du rayon ; q = l'endroit touché sur l'écran (de -1 à 1), on = son allumage ;
+// halo = la lueur d'un écran allumé juste autour de lui, tant que rien ne passe devant (tlim : jusqu'où le rayon est libre)
+float ecran(vec3 ro, vec3 rd, float tlim, out vec2 q, out float on, out float halo){
+  float t = -1., th = 0., den = dot(rd, EN); q = vec2(0.); on = 0.; halo = 0.;
+  if (den < -1e-4) { for (int i = 0; i < 2; i++) {
+    float ti = uVie[i] > 0. ? dot(uEcr[i] - ro, EN) / den : -1.;
+    if (ti > 0.) { vec3 p = ro + rd * ti - uEcr[i]; vec2 pe = vec2(p.x, dot(p, EU)), e = abs(pe) - uDemi - CADRE;   // e : de combien on sort du cadre
+      if (max(e.x, e.y) < 0.) { if (t < 0. || ti < t) { t = ti; q = pe / uDemi; on = uOn[i]; } }
+      else if (ti < tlim) { float dd = length(max(e, 0.)); halo += uOn[i] * exp(-dd * .5) * smoothstep(0., .4, dd); th = ti; } } } }
+  if (t > 0. && th > t) halo = 0.;   // l'écran de devant cache la lueur de celui de derrière
+  return t; }
 // Le palet : un cylindre. Renvoie la distance, la normale et la face touchée (0 dessus, 1 tranche, 2 dessous)
 float cyl(vec3 ro, vec3 rd, out vec3 n, out float cote){
   vec3 o = ro - uObj; float t = -1.; n = vec3(0., 1., 0.); cote = 0.;
@@ -476,18 +529,29 @@ float cyl(vec3 ro, vec3 rd, out vec3 n, out float cote){
   return t; }
 vec3 eclTube(vec3 P, vec3 N, vec3 A, vec3 B, vec3 col){ vec3 u = B - A; float s = clamp(dot(P - A, u) / dot(u, u), 0., 1.); vec3 L = A + u * s - P; float d2 = dot(L, L);
   return col * max(dot(N, L) / sqrt(d2), 0.) * 70. / (d2 + 60.); }
+// La lumière qu'un écran allumé et son trait rouge envoient sur la glace : une seule source par écran, à mi-chemin des deux
+vec3 lumEcrans(vec3 P, vec3 N){
+  vec3 l = vec3(0.), mi = EU * (uDemi.y * .5 + .5), dx = vec3(uDemi.x, 0., 0.);
+  for (int i = 0; i < 2; i++) if (uVie[i] > 0.) l += eclTube(P, N, uEcr[i] - mi - dx, uEcr[i] - mi + dx, ECRAN * (3. * uOn[i]) + ROUGE * (1.5 * uVie[i]));
+  return l; }
 vec3 tubes(vec3 ro, vec3 rd, float tmax, float flou){
   vec3 c = vec3(0.); vec2 s = seg(ro, rd, RA, RB);
   if (s.y < tmax) c += ROUGE * ((1. - smoothstep(.6, .85 + flou, s.x)) * 14. + 1.5 / (s.x * s.x * .3 + 1.4 + flou * 5.));
   s = seg(ro, rd, WA, WB);
   if (s.y < tmax) c += BLANC * ((1. - smoothstep(.6, .85 + flou, s.x)) * 15. + 1.3 / (s.x * s.x * .3 + 1.4 + flou * 5.));
+  // le trait rouge sous chaque écran : plus il est loin, plus on l'épaissit, pour qu'il ne scintille pas.
+  // Il est posé en travers de la glace : on cherche l'endroit du rayon le plus proche de sa ligne, puis de combien on dépasse ses bouts
+  vec3 bas = EU * (uDemi.y + 1.); float dyz = max(dot(rd.yz, rd.yz), 1e-6);
+  for (int i = 0; i < 2; i++) if (uVie[i] > 0.) { vec3 o = uEcr[i] - bas - ro; float t = max(dot(o.yz, rd.yz) / dyz, 0.); vec3 e = rd * t - o;
+    float d = length(vec3(max(abs(e.x) - uDemi.x, 0.), e.yz)), w = .3 + t * .0012;
+    if (t < tmax) c += ROUGE * uVie[i] * ((1. - smoothstep(w * .55, w + flou, d)) * 9. * (.3 / w) + .14 / (d * d * .7 + .8 + flou * 5.)); }
   return c; }
 // Le plafond de la patinoire : rangées de lampes
 vec3 plafond(vec3 rd){
   if (rd.y < .1) return vec3(0.);
   vec2 g = rd.xz / rd.y * 1.5, f = fract(g) - .5, id = floor(g); float d = length(f * vec2(1., 2.2));
   float on = step(.3, h12(id)) * smoothstep(.1, .28, rd.y) / (1. + dot(g, g) * .03);
-  return FROID * ((1. - smoothstep(.09, .15, d)) * 1.8 + .018 / (d * d + .03)) * on; }
+  return FROID * ((1. - smoothstep(.09, .15, d)) * 1.8 + .018 / (d * d + .03) * (1. - smoothstep(.25, .5, d))) * on; }
 vec3 fond(vec3 rd){
   vec3 c = vec3(.004, .005, .009) + plafond(rd);
   float bande = smoothstep(0., .004, rd.y) * (1. - smoothstep(.03, .034, rd.y));     // la bande blanche, tout au fond
@@ -530,6 +594,9 @@ vec3 reflets(vec3 P, vec3 R, float flou){
   vec3 n; float cote; float t = cyl(P, R, n, cote);
   if (t > 0.) return caoutchouc(P + R * t, n, cote, R);
   vec3 c = fond(R) + tubes(P, R, 1e4, flou);
+  // un écran se reflète sur la glace comme une tache claire aux bords doux (on ne connaît pas l'image elle-même)
+  vec2 q; float on, hl, te = ecran(P, R, 1e4, q, on, hl);
+  if (te > 0.) c = mix(c, ECRAN * (.03 + 1.3 * on), 1. - smoothstep(.82 - flou * .3, 1. + flou * .5, max(abs(q.x), abs(q.y))));
   float cv, tp; c = poteaux(P, R, 1e4, .004 + flou * .01, c, cv, tp);
   return c; }
 
@@ -556,12 +623,13 @@ vec3 glace(vec3 P, vec3 rd, float t, float px1){
   float ligne = 1. - smoothstep(.7 - pz, .7 + pz, abs(P.z - GZ));
   alb = mix(alb, vec3(.1, .28, .62), zone * .8);
   alb = mix(alb, vec3(.6, .02, .045), max(bordz, ligne) * .92);
+  alb = mix(alb, vec3(.07, .2, .58), (1. - smoothstep(4. - pz, 4. + pz, abs(P.z + 240.))) * .85);   // la ligne bleue, franchie en route
   float raie = rayures(q, pz) * fin;
   float neige = bruit(q * 2.3) * (.6 + .4 * bruit(q * 17.));
   vec2 dq = q - uObj.xz; float dist = length(dq), bassin = exp(-dist * dist / 360.);
   vec3 LS = normalize(vec3(-.3, .78, -.55)), N = vec3(0., 1., 0.);
   float om = ombrePalet(P, LS), occ = 1. - .7 * exp(-max(dist - 1., 0.) * 2.4) * (1. - smoothstep(0., 1.5, uObj.y));
-  vec3 lum = FROID * (.035 + 1.1 * bassin) * om + eclTube(P, N, RA, RB, ROUGE) + eclTube(P, N, WA, WB, BLANC);
+  vec3 lum = FROID * (.035 + 1.1 * bassin) * om + eclTube(P, N, RA, RB, ROUGE) + eclTube(P, N, WA, WB, BLANC) + lumEcrans(P, N);
   vec3 c = alb * lum * (.5 + .5 * neige + .8 * raie) * occ;
   vec3 Nr = normalize(vec3((bruit(q * 1.3) - .5) * .028 + (bruit(q * vec2(7., 1.6)) - .5) * .02 * fin, 1., (bruit(q * 1.7 + 5.) - .5) * .05 + raie * .02));
   float fr = .05 + .95 * pow(1. - max(dot(-rd, Nr), 0.), 5.);
@@ -576,7 +644,17 @@ void main(){
   float tg = rd.y < -1e-4 ? -ro.y / rd.y : -1.;
   vec3 n; float cote, tb = cyl(ro, rd, n, cote), tmax = 3000.; vec3 col;
   bool surPalet = tb > 0. && (tg < 0. || tb < tg);
-  if (tg > 0.) { col = glace(ro + rd * tg, rd, tg, px1); tmax = tg; } else col = fond(rd);
+  // Sur un écran, la scène est percée (trou) : la photo posée derrière elle dans la page se voit au travers
+  vec2 q; float on, halo, te = ecran(ro, rd, tg > 0. ? tg : 1e4, q, on, halo), trou = 0.;
+  if (te > 0. && (tg < 0. || te < tg) && !(surPalet && tb < te)) {
+    tmax = te; float px = te * px1 * 1.4; vec2 bd = (1. - abs(q)) * uDemi;
+    float dedans = smoothstep(-px, px, min(bd.x, bd.y)), ouv = (on - abs(q.y)) * uDemi.y;   // l'écran s'allume en s'ouvrant depuis sa ligne du milieu
+    float ouvert = on > .999 ? 1. : on < .001 ? 0. : smoothstep(-px, px, ouv);
+    trou = dedans * ouvert * (1. - .1 * maille(q * uDemi, .3, .03, px)) * (1. - .2 * pow(max(abs(q.x), abs(q.y)), 5.));
+    col = vec3(.016, .017, .021) * (1. - dedans) + vec3(.012, .015, .021) * dedans * (1. - ouvert);
+    if (on > .001 && on < .999) col += BLANC * 5. * dedans * (1. - smoothstep(0., px * 2. + .12, abs(ouv)));
+    col += ECRAN * (.045 * dedans * ouvert * (1. - smoothstep(0., .09, abs(fract(q.y * .5 + uTemps * .11) - .5))));
+  } else if (tg > 0.) { col = glace(ro + rd * tg, rd, tg, px1); tmax = tg; } else col = fond(rd);
   vec3 Pm = ro + rd * min(tmax, 90.) * .6; float volute = fbm(Pm.xz * .04 + vec2(uTemps * .011, -uTemps * .005));
   vec3 cb = vec3(.009, .012, .02);
   float tr = exp(-brume(ro, rd, tmax) * (.4 + 1.2 * volute));
@@ -596,15 +674,20 @@ void main(){
         float a = maille(p.zy, 1.2, .06, t * px1 / max(abs(rd.x), .08) + flouMap(t)) * .8;
         col = mix(col, cfil * (.3 + .4 * smoothstep(0., GH, p.y)) * exp(-brume(ro, rd, t)), a); } } }
   float cv, tp; col = poteaux(ro, rd, tmax, px1, col, cv, tp);
-  if (rd.z < -1e-4) for (int i = 0; i < 3; i++) { float fi = float(i), t = (-118. + 46. * fi - ro.z) / rd.z;
-    if (t > 2. && t < tmax && !(surPalet && tb < t)) { vec3 p = ro + rd * t;
-      float d = fbm(vec2(p.x * .045 - uTemps * .014 + fi * 5.7, p.y * .22 + uTemps * .006 + fi * 2.3));
-      float a = smoothstep(.42, .85, d) * exp(-max(p.y, 0.) * .16) * smoothstep(2., 18., t) * .5;
-      vec3 ur = RB - RA, uw = WB - WA; vec3 lr = RA + ur * clamp(dot(p - RA, ur) / dot(ur, ur), 0., 1.) - p, lw = WA + uw * clamp(dot(p - WA, uw) / dot(uw, uw), 0., 1.) - p;
-      col = mix(col, FROID * .035 + ROUGE * 26. / (dot(lr, lr) + 90.) + BLANC * 22. / (dot(lw, lw) + 90.), a); } }
+  // les volutes de brume : deux voiles en travers de la glace, qui se renouvellent devant la caméra à mesure qu'elle avance
+  if (rd.z < -1e-4) { float zb = floor(ro.z / 56.);
+    for (int i = 0; i < 2; i++) { float zi = (zb - float(i)) * 56., fi = zi * .123, t = (zi - ro.z) / rd.z;
+      if (t > 2. && t < min(tmax, 112.) && !(surPalet && tb < t)) { vec3 p = ro + rd * t; vec2 pv = vec2(p.x * .045 - uTemps * .014 + fi * 5.7, p.y * .22 + uTemps * .006 + fi * 2.3);
+        float d = (.5 * bruit(pv) + .25 * bruit(pv * 2.03 + 11.) + .125 * bruit(pv * 4.01 + 23.)) * 1.07;
+        float a = smoothstep(.42, .85, d) * exp(-max(p.y, 0.) * .16) * smoothstep(2., 18., t) * (1. - smoothstep(78., 112., t)) * .5;
+        vec3 ur = RB - RA, uw = WB - WA; vec3 lr = RA + ur * clamp(dot(p - RA, ur) / dot(ur, ur), 0., 1.) - p, lw = WA + uw * clamp(dot(p - WA, uw) / dot(uw, uw), 0., 1.) - p;
+        col = mix(col, FROID * .04 + ROUGE * 26. / (dot(lr, lr) + 90.) + BLANC * 22. / (dot(lw, lw) + 90.), a); trou *= 1. - a; } } }
+  col += ECRAN * (.1 * halo);   // la lueur des écrans allumés dans la brume, tout autour d'eux
   col += tubes(ro, rd, tmax, 0.) * exp(-brume(ro, rd, min(tmax, 80.)) * .5);
-  if (surPalet) { vec3 c = caoutchouc(ro + rd * tb, n, cote, rd); float trb = exp(-brume(ro, rd, tb)); col = c * trb + cb * (1. - trb); }
-  gl_FragColor = vec4(finition(col), 1.);
+  if (surPalet) { vec3 c = caoutchouc(ro + rd * tb, n, cote, rd); float trb = exp(-brume(ro, rd, tb)); col = c * trb + cb * (1. - trb); trou = 0.; }
+  // l'image sort avec sa transparence : pleine partout, sauf sur les écrans allumés (où la brume et le coin sombre de l'image jouent encore)
+  vec2 vg = gl_FragCoord.xy / uRes - .5;
+  gl_FragColor = vec4(max(finition(col), 0.), 1. - trou * mix(1., tr, .6) * (1. - dot(vg, vg) * .95));
 }`;
 
   // ================= Les matières =================
@@ -633,16 +716,17 @@ void main(){
   }
 
   // ================= La mise en scène =================
-  var scene = el('section', 'scene'), plateau = el('div', 'plateau'), toile = el('canvas', 'rendu'), plans = el('div', 'plans'), reperes = el('ol', 'reperes');
-  toile.setAttribute('aria-hidden', 'true'); reperes.setAttribute('aria-hidden', 'true');
+  var scene = el('section', 'scene'), plateau = el('div', 'plateau'), ecrans = el('div', 'ecrans'), toile = el('canvas', 'rendu'), plans = el('div', 'plans'), reperes = el('ol', 'reperes');
+  toile.setAttribute('aria-hidden', 'true'); reperes.setAttribute('aria-hidden', 'true'); ecrans.setAttribute('aria-hidden', 'true');
   var indice = el('p', 'defiler', 'Défiler'), sauter = el('button', 'sauter', 'Voir le tableau'); sauter.type = 'button';
-  plateau.append(toile, el('div', 'pellicule'), plans, reperes, indice, sauter); scene.append(plateau);
+  plateau.append(ecrans, toile, el('div', 'pellicule'), plans, reperes, indice, sauter); scene.append(plateau);
   main.parentNode.insertBefore(scene, main);
   var W = 0, H = 0, debut = 0, course = 1, forme = 0, qualite = 1;   // forme : 0 = écran large, 1 = écran en hauteur
   sauter.addEventListener('click', function () { scrollTo({ top: debut + scene.offsetHeight - 70, behavior: calme ? 'auto' : 'smooth' }); });
 
   var gl = null, U = {}, encore = true;
-  try { gl = toile.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch (e) {}
+  // La toile est transparente à l'endroit des écrans : la photo, posée dessous dans la page, se voit au travers
+  try { gl = toile.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); } catch (e) {}
   if (gl) {
     var compiler = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error('scène 3D', gl.getShaderInfoLog(s)); return null; } return s; };
     var vs = compiler(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'), fs = compiler(gl.FRAGMENT_SHADER, HOCKEY), prog = gl.createProgram();
@@ -652,23 +736,26 @@ void main(){
       gl.useProgram(prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       var loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      ['uRes', 'uCam', 'uCible', 'uObj', 'uFov', 'uTemps', 'uTir', 'uLacet', 'uDessus'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+      ['uRes', 'uCam', 'uCible', 'uObj', 'uFov', 'uTemps', 'uTir', 'uLacet', 'uDessus', 'uEcr', 'uOn', 'uVie', 'uDemi', 'uBut'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
       gl.activeTexture(gl.TEXTURE0);
       dessusPalet(gl); gl.uniform1i(U.uDessus, 0);
     }
   }
   if (!gl) scene.classList.add('sans-relief');
 
-  // Ce que la scène affiche est relu dans la page : les chiffres sont donc ceux du tableau, à l'identique
-  var signature = '', nbPlans = 1;
+  // Ce que la scène affiche est relu dans la page : les chiffres sont donc ceux du tableau, à l'identique.
+  // Les photos viennent en direct du site de la NHL, rien n'est copié ici : une grande photo d'action par joueur, à défaut son portrait.
+  var PHOTOS = 'https://assets.nhle.com/mugs/', signature = '', nbPlans = 1, dalles = [];
+  function photo(classe, src) { var im = el('img', classe); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; if (classe) im.loading = 'lazy'; if (src) im.src = src; return im; }
   function lire() {
-    var faits = [], top = [], texte = '';
+    var faits = [], top = [], bustes = [], texte = '';
     var b = $('#f-match button');
     if (b) [$('.eq', b), $('.st', b)].forEach(function (x) { var t = x.textContent.split(' '); faits.push([t[0], t.slice(1).join(' ')]); });
     texte = $('#titre').textContent + '. ' + $('#sous-titre').textContent.replace(/^Lucarne · /, '');
     [].slice.call(document.querySelectorAll('#lignes tr'), 0, 3).forEach(function (tr) {
       if (!$('.nom', tr)) return; var etat = ($('.etat', tr) || {}).textContent || '';
-      top.push({ nom: $('.nom', tr).textContent, p: $('.proba', tr).textContent, mini: /se tente dès/.test(etat) ? 'Se tente dès ' + $('.value', tr).textContent : '', lieu: ($('.c-joueur .detail', tr) || {}).textContent || '' });
+      top.push({ nom: $('.nom', tr).textContent, p: $('.proba', tr).textContent, mini: /se tente dès/.test(etat) ? 'Se tente dès ' + $('.value', tr).textContent : '', lieu: ($('.c-joueur .detail', tr) || {}).textContent || '', id: tr.getAttribute('data-id') || '' });
+      bustes.push(($('.portrait img', tr) || {}).src || '');
     });
     if (top[0]) faits.push([top[0].p, 'chance la plus haute']);
     var s = JSON.stringify([faits, top, texte]); if (s === signature) return; signature = s;
@@ -678,30 +765,96 @@ void main(){
     var tous = [intro].concat(top.map(function (j, i) {
       var d = el('div', 'plan joueur'), chiffre = el('p', 'chiffre-scene'), pm = j.p.match(/^(.*?)(\s*%)$/);
       if (pm) chiffre.append(pm[1], el('small', null, pm[2])); else chiffre.textContent = j.p;
+      if (j.id) { var ph = photo('photo-plan', PHOTOS + 'actionshots/1296x729/' + j.id + '.jpg'); ph.addEventListener('error', function () { ph.remove(); }); d.append(ph); }
       d.append(el('p', 'rang-scene', '0' + (i + 1) + ' / 0' + top.length), el('h3', 'nom-scene', j.nom), el('p', 'lieu-scene', j.lieu), chiffre);
       if (j.mini) d.append(el('p', 'mini-scene', j.mini)); return d;
     }));
     plans.replaceChildren.apply(plans, tous); nbPlans = tous.length;
     reperes.replaceChildren.apply(reperes, tous.map(function () { return el('li'); }));
+    // un écran par joueur : il reste éteint tant que sa photo n'est pas arrivée
+    dalles = top.map(function (j, i) {
+      var d = el('div', 'ecran'), im = photo('', ''), o = { el: d, pret: false, t0: 0, vu: null };
+      im.addEventListener('load', function () { o.pret = true; o.t0 = performance.now(); encore = true; });
+      im.addEventListener('error', function () { if (bustes[i] && !d.classList.contains('buste')) { d.classList.add('buste'); im.src = bustes[i]; } });
+      if (j.id) im.src = PHOTOS + 'actionshots/1296x729/' + j.id + '.jpg'; else if (bustes[i]) { d.classList.add('buste'); im.src = bustes[i]; }
+      d.style.zIndex = 3 - i;   // l'écran le plus proche passe devant les suivants
+      d.append(im); return o;
+    });
+    ecrans.replaceChildren.apply(ecrans, dalles.map(function (o) { return o.el; }));
     scene.style.setProperty('--plans', nbPlans);
     mesurer();
   }
 
-  // Positions de caméra, une par plan, comptées depuis l'objet : p = où elle est, c = ce qu'elle vise, f = ouverture
-  var CAMS = [
-    { p: [-1.7, 1.3, 7.6], c: [-1.55, .6, 0], f: .46 }, { p: [-5.2, .8, 4.8], c: [-1.35, .4, 0], f: .46 },
-    { p: [-1.35, 5.6, 4.4], c: [-1.3, 0, 0], f: .48 }, { p: [-2.9, .5, 4.3], c: [-1.3, .45, 0], f: .46 }
-  ];
-  var FIN = { p: [8, 13, -208], but: [20.5, 28.5, -253.5], f: .5 };
-  var TIR = .9, PAS = 1.5;
+  // Le trajet : le palet remonte la glace vers la cage et passe sous trois écrans suspendus, fixes, un par joueur.
+  // Devant chaque écran, la caméra se place pour qu'il occupe la part voulue de l'image, quelle que soit la forme de la fenêtre.
+  var ECR = { z: [-190, -280, -370], leve: 40 }, HAUT = [0, .9856, .1692];   // HAUT : les écrans penchent vers la glace (comme EU dans le dessin)
+  var CLES = [], demi = [20, 11.25], haut = 24, centres = new Float32Array(9), allume = [0, 0, 0], vie = [0, 0, 0];
+  var vus = { c: new Float32Array(6), on: [0, 0], vie: [0, 0] };   // ce que le dessin reçoit : deux écrans à la fois
+  var FIN = { p: [8, 13, 32], but: [20.5, 28.5, -13.5], f: .5 };   // la fin du tir, comptée depuis la ligne de but
+  var TIR = .9;
+  var tete = $('.bandeau'), empile = matchMedia('(max-width: 760px), (max-aspect-ratio: 11/10)');   // empilé : le texte passe sous l'image (téléphone)
+  // Les quatre coins d'un écran (haut gauche, haut droit, bas droit, bas gauche) tels que la caméra les voit, en pixels ; rien s'il passe derrière elle
+  function coins(cx, cy, cz, marge, cam, F, th) {
+    var Rt = [-F[2], 0, F[0]], lr = Math.hypot(Rt[0], Rt[2]), pts = []; Rt = [Rt[0] / lr, 0, Rt[2] / lr];
+    var Up = [Rt[1] * F[2] - Rt[2] * F[1], Rt[2] * F[0] - Rt[0] * F[2], Rt[0] * F[1] - Rt[1] * F[0]];
+    for (var q = 0; q < 4; q++) {
+      var sx = (q === 0 || q === 3 ? -1 : 1) * (demi[0] + marge), sy = (q < 2 ? 1 : -1) * (demi[1] + marge);
+      var v = [cx + sx - cam[0], cy + sy * HAUT[1] - cam[1], cz + sy * HAUT[2] - cam[2]], z = v[0] * F[0] + v[1] * F[1] + v[2] * F[2];
+      if (z < 2) return null;
+      pts.push(W / 2 + (v[0] * Rt[0] + v[1] * Rt[1] + v[2] * Rt[2]) / (z * th) * H / 2, H / 2 - (v[0] * Up[0] + v[1] * Up[1] + v[2] * Up[2]) / (z * th) * H / 2);
+    }
+    return pts;
+  }
+  function cadrer() {
+    var k = forme, e = empile.matches;
+    // plan d'ouverture : la caméra au ras du palet (plus l'écran est haut, plus elle recule)
+    CLES = [{ p: [-1.7 * (1 - .7 * k), 1.3 * (1 + .25 * k), 7.6 * (1 + .75 * k)], c: [-1.55 * (1 - k), .6 - 1.25 * k, 0], f: .46 * (1 + .45 * k), o: [0, 0, 0] }];
+    // la place laissée à l'écran géant : à droite du texte sur un écran large, au-dessus de lui sur un téléphone, toujours sous le menu
+    var x0 = W * (e ? .05 : .5), x1 = e ? W * .95 : W - Math.max(60, W * .05), y0 = (tete ? tete.offsetHeight : 60) + (e ? 14 : 22), y1 = H * .58;
+    if (e) [].forEach.call(plans.children, function (d, i) { if (i) y1 = Math.min(y1, d.offsetTop - 12); });
+    var bl = Math.max(x1 - x0, 120), bh = Math.max(y1 - y0, 90), prop = Math.min(16 / 9, Math.max(e ? 1 : 4 / 3, bl / bh));   // la photo garde entre 4/3 (ou carré) et 16/9, recadrée au centre
+    var larg = Math.min(bl, bh * prop), hx = e ? 18 : 20;
+    demi = [hx, hx / prop]; haut = 24 + 5 * k;
+    var fov = .64 + .19 * k, th = Math.tan(fov / 2), d = hx * H / (larg * th);   // distance d'où l'écran a cette taille à l'image
+    var ux = ((x0 + x1) / 2 - W / 2) / (H / 2), uy = (H / 2 - y0 - larg / prop / 2) / (H / 2), xc = e ? 0 : -3, yc = e ? 1.8 : 1.1;
+    var viser = function (z) {   // la caméra devant l'écran placé en z, et la direction où elle regarde pour le mettre à sa place dans l'image
+      var dz = Math.sqrt(Math.max(d * d - (haut - yc) * (haut - yc) - xc * xc, 1)), cam = [xc, yc, z + dz];
+      var az = Math.atan2(-xc, dz) - Math.atan(ux * th), ev = Math.atan2(haut - yc, Math.hypot(xc, dz)) - Math.atan(uy * th);
+      return { cam: cam, F: [Math.sin(az) * Math.cos(ev), Math.sin(ev), -Math.cos(az) * Math.cos(ev)] };
+    };
+    for (var tour = 0; tour < 6; tour++) {   // vu de biais, l'écran se déforme un peu : on ajuste sa taille, puis sa place, jusqu'à ce qu'il tienne
+      var v = viser(0), c = coins(0, haut, 0, .55, v.cam, v.F, th); if (!c) break;
+      var gx0 = Math.min(c[0], c[6]), gx1 = Math.max(c[2], c[4]), gy0 = Math.min(c[1], c[3]), gy1 = Math.max(c[5], c[7]);
+      if (tour % 2 === 0) d *= Math.max((gx1 - gx0) / bl, (gy1 - gy0) / bh);
+      else { ux += ((x0 + x1) / 2 - (gx0 + gx1) / 2) / (H / 2); uy -= (y0 - gy0) / (H / 2); }
+    }
+    ECR.z.forEach(function (z) {
+      var v = viser(z);
+      CLES.push({ p: v.cam, c: [v.cam[0] + v.F[0] * 60, v.cam[1] + v.F[1] * 60, v.cam[2] + v.F[2] * 60], f: fov, o: e ? [0, 0, v.cam[2] + 4] : [-.9, 0, v.cam[2] - 16] });
+    });
+    dalles.forEach(function (o) { o.el.style.width = (729 * demi[0] / demi[1]).toFixed(1) + 'px'; });
+  }
   function mesurer() {
     W = plateau.clientWidth || innerWidth; H = plateau.clientHeight || innerHeight; forme = Math.min(1, Math.max(0, (1.5 - W / H) / .8));
     var y = 0, e = scene; while (e) { y += e.offsetTop; e = e.offsetParent; } debut = y; course = Math.max(1, scene.offsetHeight - H);
+    plateau.style.setProperty('--entete', (tete ? tete.offsetHeight : 64) + 'px');
+    cadrer();
     if (gl) {
       var ech = Math.min(Math.max(devicePixelRatio || 1, 1.5), 2) * qualite; ech = Math.min(ech, Math.sqrt(3.4e6 / (W * H)));
       toile.width = Math.max(2, Math.round(W * ech)); toile.height = Math.max(2, Math.round(H * ech)); gl.viewport(0, 0, toile.width, toile.height);
     }
     encore = true; image(performance.now());
+  }
+  // Pose la photo d'un écran derrière la toile, exactement là où l'écran est dessiné : ses quatre coins sont calculés avec la même caméra
+  function poser(o, j, pts) {
+    var st = o.el.style, ok = !!pts && allume[j] > .001;
+    if (ok) ok = Math.max(pts[2], pts[4]) > 0 && Math.min(pts[0], pts[6]) < W && Math.max(pts[5], pts[7]) > 0 && Math.min(pts[1], pts[3]) < H;
+    if (!ok) { if (o.vu !== false) { st.visibility = 'hidden'; o.vu = false; } return; }
+    var w = 729 * demi[0] / demi[1], h = 729, dx1 = pts[2] - pts[4], dx2 = pts[6] - pts[4], dy1 = pts[3] - pts[5], dy2 = pts[7] - pts[5];
+    var ex = pts[0] - pts[2] + pts[4] - pts[6], ey = pts[1] - pts[3] + pts[5] - pts[7], det = dx1 * dy2 - dx2 * dy1, g = (ex * dy2 - dx2 * ey) / det, hh = (dx1 * ey - ex * dy1) / det;
+    st.transform = 'matrix3d(' + [(pts[2] - pts[0] + g * pts[2]) / w, (pts[3] - pts[1] + g * pts[3]) / w, 0, g / w, (pts[6] - pts[0] + hh * pts[6]) / h, (pts[7] - pts[1] + hh * pts[7]) / h, 0, hh / h, 0, 0, 1, 0, pts[0], pts[1], 0, 1].join(',') + ')';
+    st.setProperty('--eclat', (1 - allume[j]).toFixed(3));
+    if (o.vu !== true) { st.visibility = 'visible'; o.vu = true; }
   }
   var dernPos = -1, sauts = 0, tPrec = 0, lent = 0, compte = 0;
   function image(t) {
@@ -715,24 +868,40 @@ void main(){
     if (!gl) return;
     if (pos === dernPos && !encore && (calme || ++sauts % 2)) return;   // au repos : une image sur deux
     dernPos = pos; encore = false;
-    var temps = calme ? 0 : t / 1000, roul = Math.min(pos, n), i = Math.max(0, Math.min(CAMS.length - 2, Math.floor(roul))), f = sst(.08, .92, roul - i);
-    var A = CAMS[Math.min(i, CAMS.length - 1)], B = CAMS[Math.min(i + 1, CAMS.length - 1)], bx = -PAS * roul;
-    var cam = mix3(A.p, B.p, f), cible = mix3(A.c, B.c, f), fov = A.f + (B.f - A.f) * f;
-    var k = forme;   // écran en hauteur : la caméra recule, l'objet passe au centre, dans la moitié haute
-    cam[0] *= 1 - .7 * k; cam[2] *= 1 + .75 * k; cam[1] *= 1 + .25 * k; cible[0] *= 1 - k; cible[1] -= 1.25 * k; fov *= 1 + .45 * k;
-    cam[0] += bx + Math.sin(temps * .31) * .05; cam[1] += Math.sin(temps * .23 + 1) * .025; cible[0] += bx;
-    var obj = [bx, 0, 0], tir = 0, tour = PAS * roul, s = Math.min(1, Math.max(0, (pos - n) / TIR));
-    if (s > 0) {   // le tir : l'objet file vers la cage, la caméra le suit
-      var e = 1 - Math.pow(1 - Math.min(s / .7, 1), 2.4), g = sst(0, 1, s), but = FIN.but;
-      obj = [bx + (but[0] - bx) * e, but[1] * e * e, but[2] * e];
-      tir = Math.min(1, Math.max(0, (s - .7) / .3)); tour += e * 16;
+    var temps = calme ? 0 : t / 1000, roul = Math.min(pos, n), i = Math.max(0, Math.min(n - 1, Math.floor(roul))), f = n ? sst(.08, .92, roul - i) : 0, k = forme;
+    var A = CLES[i], B = CLES[Math.min(i + 1, n)];
+    var cam = mix3(A.p, B.p, f), cible = mix3(A.c, B.c, f), fov = A.f + (B.f - A.f) * f, obj = mix3(A.o, B.o, f);
+    var cage = n ? ECR.z[n - 1] - 290 : -240;   // la cage attend après le dernier écran
+    if (n) fov += .05 * Math.sin(Math.PI * f);   // entre deux arrêts, le champ s'ouvre un peu : la glace file plus vite
+    cible[1] -= Math.sin(Math.PI * f) * (i ? 6 : 2);   // entre deux écrans, la caméra baisse les yeux vers la glace qui file
+    cam[0] += Math.sin(temps * .31) * .05; cam[1] += Math.sin(temps * .23 + 1) * .025;
+    var tir = 0, e = 0, s = Math.min(1, Math.max(0, (pos - n) / TIR));
+    if (s > 0) {   // le tir : le palet file vers la cage, la caméra le suit
+      e = 1 - Math.pow(1 - Math.min(s / .7, 1), 2.4); var g = sst(0, 1, s), but = [FIN.but[0], FIN.but[1], cage + FIN.but[2]], fin = [FIN.p[0], FIN.p[1], cage + FIN.p[2]], o0 = CLES[n].o;
+      obj = [o0[0] + (but[0] - o0[0]) * e, but[1] * e * e, o0[2] + (but[2] - o0[2]) * e];
+      tir = Math.min(1, Math.max(0, (s - .7) / .3));
       if (tir > 0) { obj[1] = but[1] - but[1] * Math.pow(Math.min(tir / .7, 1), 2); obj[2] = but[2] + 3 * sst(0, .7, tir); }
-      var loin = mix3(FIN.p, [FIN.p[0] * .6 + but[0] * .4, FIN.p[1], FIN.p[2] + 26], k);
-      cam = mix3(cam, loin, g); cible = mix3(cible, [obj[0] * .8 + but[0] * .2 - 6 * (1 - k), Math.max(obj[1], 17), obj[2]], sst(0, .45, s)); fov += (FIN.f * (1 + .45 * k) - fov) * g;
+      var loin = mix3(fin, [fin[0] * .6 + but[0] * .4, fin[1], fin[2] + 26], k);
+      cam = [cam[0] + (loin[0] - cam[0]) * g, cam[1] + (loin[1] - cam[1]) * g * g * g, cam[2] + (loin[2] - cam[2]) * g]; cible = mix3(cible, [obj[0] * .8 + but[0] * .2 - 6 * (1 - k), Math.max(obj[1], 17), obj[2]], sst(0, .45, s)); fov += (FIN.f * (1 + .45 * k) - fov) * g;
     }
+    // les écrans : chacun descend du plafond, puis s'allume quand son joueur approche ; dépassé, il s'éteint (s'il y a moins de trois joueurs, les autres restent hors de vue)
+    for (var j = 0; j < 3; j++) {
+      var reste = sst(ECR.z[j] - 40, ECR.z[j] - 20, cam[2]), la = j < n && reste > 0, desc = la ? sst(j + .05, j + .5, pos) : 0;   // reste : 0 une fois l'écran loin derrière la caméra
+      var da = dalles[j], arrive = la && da && da.pret ? (calme ? 1 : Math.min(1, Math.max(0, (performance.now() - da.t0) / 700))) : 0; if (arrive > 0 && arrive < 1) encore = true;   // la photo vient d'arriver : l'écran s'allume en douceur
+      allume[j] = arrive * sst(j + .28, j + .6, pos) * reste; vie[j] = desc * reste;
+      centres[j * 3] = 0; centres[j * 3 + 1] = haut + ECR.leve * (1 - desc) + (la ? 0 : 400); centres[j * 3 + 2] = ECR.z[j];
+    }
+    var F = [cible[0] - cam[0], cible[1] - cam[1], cible[2] - cam[2]], lf = Math.hypot(F[0], F[1], F[2]); F = [F[0] / lf, F[1] / lf, F[2] / lf];
+    var th = Math.tan(fov / 2);
+    dalles.forEach(function (o, j) { poser(o, j, coins(centres[j * 3], centres[j * 3 + 1], centres[j * 3 + 2], 0, cam, F, th)); });
     gl.uniform2f(U.uRes, toile.width, toile.height); gl.uniform3fv(U.uCam, cam); gl.uniform3fv(U.uCible, cible); gl.uniform3fv(U.uObj, obj);
-    gl.uniform1f(U.uFov, fov); gl.uniform1f(U.uTemps, temps % 3600); gl.uniform1f(U.uTir, tir);
+    gl.uniform1f(U.uFov, fov); gl.uniform1f(U.uBut, cage); gl.uniform1f(U.uTemps, temps % 3600); gl.uniform1f(U.uTir, tir);
     gl.uniform1f(U.uLacet, -.3 + roul * Math.PI + (s > 0 ? e * 9 : 0));
+    // le dessin ne suit que deux écrans à la fois, les deux derniers en vie : celui du joueur présenté et le suivant, qui descend (un écran dépassé est déjà derrière la caméra)
+    var m = 0;
+    for (j = 2; j >= 0 && m < 2; j--) if (vie[j] > 0) { vus.c.set(centres.subarray(j * 3, j * 3 + 3), m * 3); vus.on[m] = allume[j]; vus.vie[m] = vie[j]; m++; }
+    for (; m < 2; m++) vus.on[m] = vus.vie[m] = 0;
+    gl.uniform3fv(U.uEcr, vus.c); gl.uniform1fv(U.uOn, vus.on); gl.uniform1fv(U.uVie, vus.vie); gl.uniform2f(U.uDemi, demi[0], demi[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function boucle(t) {
@@ -749,6 +918,7 @@ void main(){
   function visible() { scene.hidden = !!(vue && vue.hidden); }
   new MutationObserver(function () { visible(); lire(); }).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'], characterData: true });
   addEventListener('resize', mesurer);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (W) mesurer(); });   // les lettres arrivées, les textes changent de hauteur
   setTimeout(function () { visible(); lire(); mesurer(); requestAnimationFrame(boucle); }, 150);
 })();
 </script>
@@ -892,9 +1062,14 @@ if (!D) {
   casesMatchs();
 
   let tout = false;
+  // Le portrait de chaque joueur vient en direct du site de la NHL (la saison se lit dans le numéro du match) ; s'il manque, ses initiales
+  const SAISON = D.matchs[0] ? (a => a + (+a + 1))(String(D.matchs[0].id).slice(0, 4)) : '';
+  const portrait = j => { const mots = j.nom.split(' ');
+    return el('span', { class: 'portrait' + (SAISON ? '' : ' sans'), 'data-i': (mots[0][0] + (mots.length > 1 ? mots[mots.length - 1][0] : '')).toUpperCase(), 'aria-hidden': 'true' },
+      SAISON ? el('img', { loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', alt: '', src: 'https://assets.nhle.com/mugs/nhl/' + SAISON + '/' + j.eq + '/' + j.id + '.png', onerror: e => { e.target.parentNode.classList.add('sans'); e.target.remove(); } }) : null); };
   function ligne(j) {
     const s = saisie(j), tard = commence(j.match);
-    const piste = el('span', { class: 'piste', 'aria-hidden': 'true' }), multi = el('div', { class: 'multi' }), cVal = el('td', { class: 'droite c-val' }), tr = el('tr');
+    const piste = el('span', { class: 'piste', 'aria-hidden': 'true' }), multi = el('div', { class: 'multi' }), cVal = el('td', { class: 'droite c-val' }), tr = el('tr', { 'data-id': j.id });
     const meta = () => ({ nom: j.nom, eq: j.eq, adv: j.adv, dom: j.dom, p: j.p, prof: j.prof, l: j.l });
     const nouvelle = () => duSoir[j.id] = duSoir[j.id] || { lab: labAuto(j), auto: j.lab != null };
     const champ = (cle, libelle, ex, classe) => el('input', { type: 'text', class: classe, inputmode: 'decimal', autocomplete: 'off', value: s[cle] || '', placeholder: ex, disabled: tard, 'aria-label': libelle + ' pour ' + j.nom, onchange: e => { if (!e.target.value) e.target.value = saisie(j)[cle] || ''; }, oninput: e => {
@@ -942,7 +1117,7 @@ if (!D) {
     }
     maj();
     const forme = j.b + (j.b > 1 ? ' buts' : ' but') + ' en ' + j.mj + (j.mj > 1 ? ' matchs' : ' match') + (j.b5 ? ', dont ' + j.b5 + ' sur les 5 derniers' : '');
-    tr.append(el('td', { class: 'c-joueur' }, el('span', { class: 'nom' }, j.nom), el('span', { class: 'detail' }, j.eq + (j.dom ? ' reçoit ' : ' à ') + j.adv + ' · ' + heureCourte(j.match.debut) + (j.l ? ' · ' + j.l : '')), el('span', { class: 'detail' }, forme)),
+    tr.append(el('td', { class: 'c-joueur' }, portrait(j), el('span', { class: 'nom' }, j.nom), el('span', { class: 'detail' }, j.eq + (j.dom ? ' reçoit ' : ' à ') + j.adv + ' · ' + heureCourte(j.match.debut) + (j.l ? ' · ' + j.l : '')), el('span', { class: 'detail' }, forme)),
       el('td', { class: 'droite c-proba' }, el('span', { class: 'proba' }, pct(j.p))),
       el('td', { class: 'c-piste' }, piste, el('span', { class: 'graduation', 'aria-hidden': 'true' }, ...['0', '10', '20', '30', '40', '50', '60'].map(t => el('span', null, t))), multi),
       el('td', { class: 'c-bk', 'data-l': 'Bookmaker' }, bk), el('td', { class: 'c-cote', 'data-l': 'Cote' }, iCote, releve), el('td', { class: 'c-lab', 'data-l': 'labnrv' }, iLab), cVal);
