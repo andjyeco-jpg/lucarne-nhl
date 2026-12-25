@@ -71,6 +71,8 @@ $fichier = Join-Path $cache "matchs_$an.tsv"
 $garde = @(); $de = [datetime]::ParseExact($cal.regularSeasonStartDate, 'yyyy-MM-dd', $ci)
 if (Test-Path $fichier) {
   $tout = [IO.File]::ReadAllLines($fichier, $utf8)
+  # Fichier d'avant le 25/12/2026, sans les passes décisives (12e colonne) : la saison est retéléchargée, une seule fois
+  if ($tout.Count -and $tout[0].Split("`t").Count -lt 12) { Write-Host 'Stats sans les passes décisives : la saison est retéléchargée, une seule fois.'; $tout = @() }
   if ($tout.Count) {
     $max = ($tout | ForEach-Object { $_.Split("`t")[1] } | Sort-Object)[-1]
     $de = [datetime]::ParseExact($max, 'yyyy-MM-dd', $ci).AddDays(-2); $lim = $de.ToString('yyyy-MM-dd')
@@ -84,7 +86,7 @@ while ($de -le $hier) {
   $a = $de.AddDays(3); if ($a -gt $hier) { $a = $hier }
   Write-Host "Stats du $($de.ToString('dd/MM')) au $($a.ToString('dd/MM'))"
   foreach ($x in (2, 3 | ForEach-Object { Get-Stats "gameDate<=`"$($a.ToString('yyyy-MM-dd')) 23:59:59`" and gameDate>=`"$($de.ToString('yyyy-MM-dd'))`" and gameTypeId=$_" "isAggregate=false&isGame=true&$tri" })) {
-    $neuf.Add(($x.gameId, $x.gameDate.Substring(0, 10), $x.playerId, $x.skaterFullName, $x.teamAbbrev, $x.opponentTeamAbbrev, $x.homeRoad, $x.positionCode, (Format-Nombre $x.goals), (Format-Nombre $x.shots), (Format-Nombre $x.timeOnIcePerGame)) -join "`t")
+    $neuf.Add(($x.gameId, $x.gameDate.Substring(0, 10), $x.playerId, $x.skaterFullName, $x.teamAbbrev, $x.opponentTeamAbbrev, $x.homeRoad, $x.positionCode, (Format-Nombre $x.goals), (Format-Nombre $x.shots), (Format-Nombre $x.timeOnIcePerGame), (Format-Nombre $x.assists)) -join "`t")
   }
   $de = $a.AddDays(1)
   if ($de -le $hier) { Start-Sleep -Seconds 2 } # sans cache, toute la saison défile : on ménage l'API
@@ -96,9 +98,11 @@ Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $ici 'modele.cs'), $
 $passes = New-Object 'System.Collections.Generic.Dictionary[int,Passe]'
 foreach ($k in 1, 2) {
   $f = Join-Path $cache "saison_$($an - $k).tsv"
-  if (-not (Test-Path $f)) {
+  # Fichier d'avant le 25/12/2026, sans les passes décisives (6e colonne) : il est retéléchargé, une seule fois
+  $complet = (Test-Path $f) -and (@([IO.File]::ReadAllLines($f, $utf8))[0] -split "`t").Count -ge 6
+  if (-not $complet) {
     $s = "$($an - $k)$($an - $k + 1)"
-    $l = Get-Stats "gameTypeId=2 and seasonId<=$s and seasonId>=$s" ('isAggregate=false&isGame=false&sort=' + [uri]::EscapeDataString('[{"property":"playerId","direction":"ASC"}]')) | ForEach-Object { ($_.playerId, $_.gamesPlayed, (Format-Nombre $_.goals), (Format-Nombre $_.shots), (Format-Nombre $_.timeOnIcePerGame)) -join "`t" }
+    $l = Get-Stats "gameTypeId=2 and seasonId<=$s and seasonId>=$s" ('isAggregate=false&isGame=false&sort=' + [uri]::EscapeDataString('[{"property":"playerId","direction":"ASC"}]')) | ForEach-Object { ($_.playerId, $_.gamesPlayed, (Format-Nombre $_.goals), (Format-Nombre $_.shots), (Format-Nombre $_.timeOnIcePerGame), (Format-Nombre $_.assists)) -join "`t" }
     Save-Texte $f ($l -join "`n")
   }
   [Modele]::LirePasse($f, $passes, ($k -eq 1))
@@ -107,6 +111,8 @@ foreach ($k in 1, 2) {
 # 4. Modèle. Le bilan ne compte que des matchs qui n'ont pas servi au réglage.
 $rangees = [Modele]::Lire($fichier)
 $debut = [datetime]::ParseExact($cal.regularSeasonStartDate, 'yyyy-MM-dd', $ci).AddDays(14).ToString('yyyy-MM-dd')
+# Passeurs et points : réglés sur les saisons précédentes, donc contrôlés sur toute la saison, deux semaines après son début
+$debutPasses = $debut
 if ([string]::CompareOrdinal($debut, '2026-11-12') -lt 0) { $debut = '2026-11-12' }
 # Scores des matchs finis depuis le début du bilan, pour contrôler les scores exacts (gardés en cache, seules les dernières semaines sont relues)
 $fs = Join-Path $cache "scores_$an.tsv"; $connus = [ordered]@{}
@@ -125,7 +131,7 @@ try {
 catch { Write-Host "Scores des matchs passés indisponibles : $($_.Exception.Message)" }
 $resultats = New-Object 'System.Collections.Generic.Dictionary[long,int[]]'
 foreach ($l in $connus.Values) { $c = $l.Split("`t"); $resultats[[long]$c[0]] = [int[]]@([int]$c[2], [int]$c[3], [int]($c[4] -ne 'REG')) }
-$m = [Modele]::Construire($rangees, $passes, $Jour, $debut, $resultats)
+$m = [Modele]::Construire($rangees, $passes, $Jour, $debut, $resultats, $debutPasses)
 $veille = [Modele]::JourAvant($Jour) # une équipe qui a joué la veille marque moins contre une équipe reposée (voir modele.cs)
 
 $dernier = @{}
@@ -238,7 +244,9 @@ foreach ($g in $matchs) {
       $p = $m.Projeter($v.O.Id, $v.O.Def, $cotes[$c].Adv, $cotes[$c].Dom, $fat, $fatAdv)
       $buts -= [math]::Log(1 - $p.P)
       $cb = Find-Cote $v.O.Nom
-      $joueurs.Add([ordered]@{id = $v.O.Id; nom = $v.O.Nom; eq = $eq; m = $g.id; l = $v.L; d = [bool]$v.O.Def; p = [math]::Round(100 * $p.P, 1); toi = [math]::Round($p.Toi, 1); t = [math]::Round($p.Tirs, 1); b = $p.Buts; mj = $p.Matchs; b5 = $p.Buts5; lab = $lab[(Get-Cle $v.O.Nom)]; bc = $cb.Un; bc2 = $cb.Deux })
+      $joueurs.Add([ordered]@{id = $v.O.Id; nom = $v.O.Nom; eq = $eq; m = $g.id; l = $v.L; d = [bool]$v.O.Def; p = [math]::Round(100 * $p.P, 1); toi = [math]::Round($p.Toi, 1); t = [math]::Round($p.Tirs, 1); b = $p.Buts; mj = $p.Matchs; b5 = $p.Buts5; lab = $lab[(Get-Cle $v.O.Nom)]; bc = $cb.Un; bc2 = $cb.Deux
+          # Passe décisive et point : au moins un, au moins deux ; passes de la saison et des 5 derniers matchs
+          pa = [math]::Round(100 * $p.PPasse, 1); pt = [math]::Round(100 * $p.PPoint, 1); pa2 = [math]::Round(100 * $p.PPasse2, 1); pt2 = [math]::Round(100 * $p.PPoint2, 1); a = $p.Passes; a5 = $p.Passes5 })
     }
     # Joueur non reconnu dans la composition : compté comme un débutant moyen à son poste
     $defs = @($trouve.Values | Where-Object { $_.O.Def }).Count
@@ -258,6 +266,11 @@ if ($bc.Count) {
   $seuls = @($bc.Keys | Where-Object { -not $bcVus[$_] } | ForEach-Object { $bc[$_].Nom })
   Write-Host "Cotes Betclic ($bcLu) : $($bcVus.Count) joueurs sur $($bc.Count) retrouvés$(if ($seuls.Count) { ' ; absents des compositions : ' + ($seuls -join ', ') })"
 }
+# Contrôle des passeurs ou des points : même forme que le bilan des buteurs, plus le total « 2 et plus »
+function Get-Controle($un, $deux) {
+  [ordered]@{depuis = $debutPasses; cas = $un.Cas; prevus = [math]::Round($un.Prevus); reels = $un.Reels; prevus2 = [math]::Round($deux.Prevus); reels2 = $deux.Reels
+    tranches = @($un.Tranches() | ForEach-Object { [ordered]@{nom = $_.Nom; n = $_.N; prevu = [math]::Round(100 * $_.Prevu, 1); reel = [math]::Round(100 * $_.Reel, 1) } }) }
+}
 $d = [ordered]@{
   jour = $Jour; maj = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); matchs = $sortieMatchs; joueurs = $joueurs.ToArray()
   cotes = $(if ($bcVus.Count) { [ordered]@{ bk = 'Betclic'; lu = $bcLu } } else { $null })
@@ -265,7 +278,8 @@ $d = [ordered]@{
     tranches = @($m.Bilan | ForEach-Object { [ordered]@{nom = $_.Nom; n = $_.N; prevu = [math]::Round(100 * $_.Prevu, 1); reel = [math]::Round(100 * $_.Reel, 1) } })
     scores = [ordered]@{matchs = $m.Exacts.Matchs; nulsPrevus = [math]::Round($m.Exacts.NulsPrevus, 1); nulsReels = $m.Exacts.NulsReels
       final = @(0..2 | ForEach-Object { [ordered]@{prevu = [math]::Round($m.Exacts.PrevuFinal[$_], 2); reel = $m.Exacts.ReelFinal[$_] } })
-      fin60 = @(0..2 | ForEach-Object { [ordered]@{prevu = [math]::Round($m.Exacts.PrevuFin60[$_], 2); reel = $m.Exacts.ReelFin60[$_] } }) } }
+      fin60 = @(0..2 | ForEach-Object { [ordered]@{prevu = [math]::Round($m.Exacts.PrevuFin60[$_], 2); reel = $m.Exacts.ReelFin60[$_] } }) }
+    passes = (Get-Controle $m.BilanPasses $m.BilanPasses2); points = (Get-Controle $m.BilanPoints $m.BilanPoints2) }
   veille = [ordered]@{date = $m.DateVeille; joueurs = @($m.DerniereSoiree | ForEach-Object { [ordered]@{nom = $_.Nom; eq = $_.Equipe; adv = $_.Adv; p = [math]::Round(100 * $_.P, 1); buts = $_.Buts } }) }
 }
 $res = [Modele]::Resultats($rangees, $dj.AddDays(-60).ToString('yyyy-MM-dd'), $Jour)

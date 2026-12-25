@@ -413,6 +413,43 @@ tr.commence .portrait img { filter: grayscale(1) brightness(.72); }
 @media (max-width: 1019.98px) { .portrait { display: none; } .soir td.c-joueur { width: auto; } }   /* tableau trop serré : la colonne du nom est trop étroite pour un portrait */
 /* Téléphone : le portrait revient, à gauche du nom et du match */
 @media (max-width: 860px) { .soir { --tete: 40px; } .soir td.c-joueur { padding-left: 0; } .portrait { display: block; top: 2px; margin: 0 12px 4px 0; } }
+
+/* Buteur, passeur, point : le pari regardé se choisit au-dessus de la liste. Sous le grand chiffre, les deux autres chances du même joueur.
+   Passeur et point n'ont ni cote à taper ni labnrv : la ligne montre la chance, la piste, puis les cotes dès lesquelles ça se tente (1 et +, 2 et +). */
+.vues { display: inline-flex; }
+.vues button { min-height: 44px; padding: 0 18px; background: transparent; border: 1px solid #36363d; color: var(--gris); font: 700 15px/1 var(--etroit); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.vues button + button { border-left: 0; }
+.vues button:first-child { border-radius: 999px 0 0 999px; }
+.vues button:last-child { border-radius: 0 999px 999px 0; }
+.vues button:hover { color: var(--noir); }
+.vues button[aria-checked=true] { background: var(--noir); border-color: var(--noir); color: #0a0a0b; }
+/* Dans un tableau serré, le mot et son chiffre se mettent l'un sous l'autre plutôt que d'élargir la colonne */
+.aussi { display: block; font-size: 14px; line-height: 1.3; color: var(--gris); }
+.proba + .aussi { margin-top: 4px; }
+.aussi b { margin-left: 2px; font: 700 17px/1 var(--etroit); color: var(--noir); }
+tr.commence .aussi b { color: var(--gris); }
+@media (min-width: 861px) and (max-width: 1279.98px) { .aussi { font-size: 13px; } .aussi b { font-size: 15px; } }   /* tableau serré : le grand chiffre y est plus petit, ces deux lignes aussi */
+@media (min-width: 861px) and (max-width: 980.98px) { .soir tr:not(.autre) .aussi b { display: block; margin: 1px 0 3px; } }   /* tableau des buteurs au plus étroit : le chiffre passe sous son mot, pour toutes les lignes pareil */
+.piste.sur80 { background-size: calc(100% / 8) 100%; }
+.note-vue { max-width: 90ch; margin: 0 0 14px; font-size: 14px; color: var(--gris); }
+/* Les deux cotes dès lesquelles ça se tente : le pari, ses chances, la cote */
+.seuils { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 18px; align-items: baseline; font-size: 14px; color: var(--gris); white-space: nowrap; }
+.seuils span + span { text-align: right; }
+.seuils b { min-width: 46px; text-align: right; font: 800 22px/1 var(--etroit); color: var(--noir); }
+tr.commence .seuils b { color: var(--gris); }
+.c-seuils .detail { margin-top: 5px; font-size: 13px; }
+.soir td.c-seuils { width: 300px; }
+.soir tr.autre td.c-proba { width: 124px; }   /* la piste prend la place libre, le grand chiffre reste près du nom */
+.soir tr.autre .piste, .soir tr.autre .graduation { max-width: 440px; }
+@media (min-width: 861px) and (max-width: 1019.98px) { .soir tr.autre td.c-joueur { width: 208px; } }   /* quatre colonnes seulement : le nom garde sa largeur, la piste prend le reste */
+@media (max-width: 860px) {
+  .vues { display: flex; grid-column: 1 / -1; }
+  .vues button { flex: 1; min-height: 48px; padding: 0 6px; }
+  .note-vue { margin-bottom: 4px; font-size: 13px; }
+  .soir tr.autre { grid-template-areas: "joueur proba" "piste piste" "seuils seuils"; }
+  .soir td.c-seuils { grid-area: seuils; width: auto; padding-right: 0; }
+  .soir tr.autre td.c-proba { width: auto; }
+}
 </style>
 </head>
 <body>
@@ -439,17 +476,19 @@ tr.commence .portrait img { filter: grayscale(1) brightness(.72); }
   <section id="soir">
     <div class="matchs" id="f-match" role="group" aria-label="Filtrer par match"></div>
     <div class="filtres">
+      <div class="vues" id="f-vue" role="radiogroup" aria-label="Pari regardé" hidden></div>
       <label>Trier par<select id="f-tri"><option value="p">Probabilité</option><option value="v">Value</option><option value="h">Heure du match</option></select></label>
       <label>Joueur<input type="search" id="f-nom" placeholder="Nom"></label>
-      <label class="case"><input type="checkbox" id="f-cotes">Seulement mes cotes</label>
+      <label class="case" id="l-cotes"><input type="checkbox" id="f-cotes">Seulement mes cotes</label>
     </div>
-    <p class="cle" aria-hidden="true">
+    <p class="cle" id="cle" aria-hidden="true">
       <span><i></i>Lucarne</span>
       <span><i class="blanc"></i>labnrv</span>
       <span><i class="trait"></i>Chances que suppose la cote</span>
     </p>
+    <p class="note-vue" id="note-vue" hidden></p>
     <div class="compo" id="compo" hidden></div>
-    <table class="soir"><thead><tr><th>Joueur</th><th class="droite">Chances</th><th>0 à 60&nbsp;%</th><th>Bookmaker</th><th>Cote</th><th>labnrv</th><th class="droite">Value</th></tr></thead><tbody id="lignes"></tbody></table>
+    <table class="soir"><thead><tr id="tetes"><th>Joueur</th><th class="droite">Chances</th><th>0 à 60&nbsp;%</th><th>Bookmaker</th><th>Cote</th><th>labnrv</th><th class="droite">Value</th></tr></thead><tbody id="lignes"></tbody></table>
     <div class="pied"><button class="bouton" id="plus"></button></div>
   </section>
   <section id="scores" hidden></section>
@@ -754,14 +793,16 @@ void main(){
     texte = $('#titre').textContent + '. ' + $('#sous-titre').textContent.replace(/^Lucarne · /, '');
     [].slice.call(document.querySelectorAll('#lignes tr'), 0, 3).forEach(function (tr) {
       if (!$('.nom', tr)) return; var etat = ($('.etat', tr) || {}).textContent || '';
-      top.push({ nom: $('.nom', tr).textContent, p: $('.proba', tr).textContent, mini: /se tente dès/.test(etat) ? 'Se tente dès ' + $('.value', tr).textContent : '', lieu: ($('.c-joueur .detail', tr) || {}).textContent || '', id: tr.getAttribute('data-id') || '' });
+      top.push({ nom: $('.nom', tr).textContent, p: $('.proba', tr).textContent, mini: tr.getAttribute('data-mini') || (/se tente dès/.test(etat) ? 'Se tente dès ' + $('.value', tr).textContent : ''), lieu: ($('.c-joueur .detail', tr) || {}).textContent || '', id: tr.getAttribute('data-id') || '' });
       bustes.push(($('.portrait img', tr) || {}).src || '');
     });
     if (top[0]) faits.push([top[0].p, 'chance la plus haute']);
-    var s = JSON.stringify([faits, top, texte]); if (s === signature) return; signature = s;
+    // Buteurs, passeurs ou pointeurs : la liste dit quel pari elle montre
+    var lg = $('#lignes'), sur = (lg && lg.getAttribute('data-titre')) || 'Buteurs de la nuit';
+    var s = JSON.stringify([faits, top, texte, sur]); if (s === signature) return; signature = s;
     var intro = el('div', 'plan intro'), liste = el('ul', 'faits');
     faits.forEach(function (f) { var li = el('li'); li.append(el('b', null, f[0]), el('span', null, f[1])); liste.append(li); });
-    intro.append(el('p', 'sur-titre', 'Buteurs de la nuit'), el('h2', 'marque-scene', 'Lucarne'), el('p', 'accroche', texte), liste);
+    intro.append(el('p', 'sur-titre', sur), el('h2', 'marque-scene', 'Lucarne'), el('p', 'accroche', texte), liste);
     var tous = [intro].concat(top.map(function (j, i) {
       var d = el('div', 'plan joueur'), chiffre = el('p', 'chiffre-scene'), pm = j.p.match(/^(.*?)(\s*%)$/);
       if (pm) chiffre.append(pm[1], el('small', null, pm[2])); else chiffre.textContent = j.p;
@@ -1020,6 +1061,8 @@ function lire(s, j) {
     ...evaluer({ p: j.p, lab: Number.isNaN(lab) ? null : lab, cote: Number.isNaN(cote) ? null : cote, profond: j.prof }) };
 }
 const x60 = v => 'left:' + (100 * Math.min(Math.max(v, 0), 60) / 60) + '%';
+// Passeurs et points montent plus haut que les buteurs : leur piste va jusqu’à 80 %
+const x80 = v => 'left:' + (100 * Math.min(Math.max(v, 0), 80) / 80) + '%';
 
 if (!D) {
   document.querySelector('.onglets').hidden = true;
@@ -1028,6 +1071,17 @@ if (!D) {
   const parMatch = {}; D.matchs.forEach(m => parMatch[m.id] = m);
   const lesJoueurs = D.joueurs.map(j => { const m = parMatch[j.m], dom = m.dom.equipe === j.eq; return { ...j, match: m, dom, adv: dom ? m.ext.equipe : m.dom.equipe, prof: j.d || /^L[34]/.test(j.l) }; });
   const duSoir = saisies[D.jour] = saisies[D.jour] || {};
+  // Buteur, passeur ou point : le pari que la liste montre. Passeur (au moins une passe décisive) et point (un but ou une passe)
+  // n’existent que si les données les donnent ; sinon la page reste celle des buteurs.
+  const avecPasses = lesJoueurs.length > 0 && lesJoueurs.every(j => j.pa != null && j.pt != null);
+  const VUES = {
+    b: { nom: 'Buteur', court: 'But', cle: 'p', titre: 'Buteurs de la nuit' },
+    pa: { nom: 'Passeur', court: 'Passe', cle: 'pa', un: 'passe', titre: 'Passeurs de la nuit', note: 'Chances de faire au moins une passe décisive. Lucarne est seul ici\u00a0: ni labnrv, ni cote à taper.' },
+    pt: { nom: 'Point', court: 'Point', cle: 'pt', un: 'point', titre: 'Pointeurs de la nuit', note: 'Chances de faire au moins un point\u00a0: un but ou une passe décisive. Lucarne est seul ici\u00a0: ni labnrv, ni cote à taper.' }
+  };
+  let vue = 'b';
+  // Sous le grand chiffre : les deux autres chances du même joueur
+  const autres = j => !avecPasses ? [] : Object.keys(VUES).filter(k => k !== vue).map(k => el('span', { class: 'aussi' }, VUES[k].court + ' ', el('b', null, pct(j[VUES[k].cle]))));
   const commence = m => Date.now() >= +new Date(m.debut);
   const fini = m => Date.now() >= +new Date(m.debut) + 3.5 * 3600e3;
   // Le chiffre labnrv lu automatiquement sert tant que tu n’en as pas tapé un autre
@@ -1118,18 +1172,34 @@ if (!D) {
     maj();
     const forme = j.b + (j.b > 1 ? ' buts' : ' but') + ' en ' + j.mj + (j.mj > 1 ? ' matchs' : ' match') + (j.b5 ? ', dont ' + j.b5 + ' sur les 5 derniers' : '');
     tr.append(el('td', { class: 'c-joueur' }, portrait(j), el('span', { class: 'nom' }, j.nom), el('span', { class: 'detail' }, j.eq + (j.dom ? ' reçoit ' : ' à ') + j.adv + ' · ' + heureCourte(j.match.debut) + (j.l ? ' · ' + j.l : '')), el('span', { class: 'detail' }, forme)),
-      el('td', { class: 'droite c-proba' }, el('span', { class: 'proba' }, pct(j.p))),
+      el('td', { class: 'droite c-proba' }, el('span', { class: 'proba' }, pct(j.p)), ...autres(j)),
       el('td', { class: 'c-piste' }, piste, el('span', { class: 'graduation', 'aria-hidden': 'true' }, ...['0', '10', '20', '30', '40', '50', '60'].map(t => el('span', null, t))), multi),
       el('td', { class: 'c-bk', 'data-l': 'Bookmaker' }, bk), el('td', { class: 'c-cote', 'data-l': 'Cote' }, iCote, releve), el('td', { class: 'c-lab', 'data-l': 'labnrv' }, iLab), cVal);
     return tr;
   }
+  // Passeur ou point : ni cote à taper ni labnrv. La chance, la piste, puis les cotes dès lesquelles ça se tente (une passe ou un point, puis deux et plus).
+  const nombre = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+  const des = p => nf(Math.ceil(evaluer({ p }).coteMin * 100 - 1e-6) / 100, 2);
+  function ligneAutre(j) {
+    const V = VUES[vue], p = j[V.cle], p2 = j[V.cle + '2'], tard = commence(j.match);
+    const n = vue === 'pa' ? j.a : j.b + j.a, n5 = vue === 'pa' ? j.a5 : j.b5 + j.a5;
+    const forme = nombre(n, V.un) + ' en ' + nombre(j.mj, 'match') + (n5 ? ', dont ' + n5 + ' sur les 5 derniers' : '');
+    const seuil = (libelle, q) => [el('span', null, libelle), el('span', null, q < 0.1 ? 'moins de 0,1 %' : pct(q)), el('b', null, q < 0.1 ? '' : des(q))];
+    // data-mini : relu par la scène du haut, sous le nom du joueur ; rien une fois le match commencé, comme pour les buteurs
+    return el('tr', { 'data-id': j.id, 'data-mini': tard ? null : 'Se tente dès ' + des(p), class: 'autre' + (tard ? ' commence' : '') },
+      el('td', { class: 'c-joueur' }, portrait(j), el('span', { class: 'nom' }, j.nom), el('span', { class: 'detail' }, j.eq + (j.dom ? ' reçoit ' : ' à ') + j.adv + ' · ' + heureCourte(j.match.debut) + (j.l ? ' · ' + j.l : '')), el('span', { class: 'detail' }, forme)),
+      el('td', { class: 'droite c-proba' }, el('span', { class: 'proba' }, pct(p)), ...autres(j)),
+      el('td', { class: 'c-piste' }, el('span', { class: 'piste sur80', 'aria-hidden': 'true' }, el('i', { class: 'palet', style: x80(p) })), el('span', { class: 'graduation', 'aria-hidden': 'true' }, ...['0', '10', '20', '30', '40', '50', '60', '70', '80'].map(t => el('span', null, t)))),
+      el('td', { class: 'c-seuils', 'data-l': 'Se tente dès' }, el('div', { class: 'seuils' }, ...seuil('1 ' + V.un + ' et +', p), ...seuil('2 ' + V.un + 's et +', p2)), tard ? el('span', { class: 'detail' }, 'Match commencé') : null));
+  }
   function afficher() {
-    const fm = filtre, q = simple($('f-nom').value.trim()), tri = $('f-tri').value;
-    let l = lesJoueurs.filter(j => (!fm || String(j.m) === fm) && (!q || simple(j.nom).includes(q)) && (!$('f-cotes').checked || (duSoir[j.id] && duSoir[j.id].cote)));
+    const fm = filtre, q = simple($('f-nom').value.trim()), tri = $('f-tri').value, but = vue === 'b', cle = VUES[vue].cle;
+    let l = lesJoueurs.filter(j => (!fm || String(j.m) === fm) && (!q || simple(j.nom).includes(q)) && (!but || !$('f-cotes').checked || (duSoir[j.id] && duSoir[j.id].cote)));
     const v = new Map(l.map(j => [j, lire(saisie(j), j).value]));
-    l.sort((a, b) => commence(a.match) - commence(b.match) || (tri === 'v' ? (v.get(b) ?? -9) - (v.get(a) ?? -9) : tri === 'h' ? a.match.debut.localeCompare(b.match.debut) : 0) || b.p - a.p);
+    l.sort((a, b) => commence(a.match) - commence(b.match) || (tri === 'v' && but ? (v.get(b) ?? -9) - (v.get(a) ?? -9) : tri === 'h' ? a.match.debut.localeCompare(b.match.debut) : 0) || b[cle] - a[cle]);
     const total = l.length; if (!tout && !fm && !q) l = l.slice(0, 40);
-    $('lignes').replaceChildren(...(l.length ? l.map(ligne) : [el('tr', null, el('td', { colspan: 7 }, el('p', { class: 'vide' }, $('f-cotes').checked ? 'Aucune cote saisie pour cette nuit.' : 'Aucun joueur aligné ne porte ce nom.')))]));
+    $('lignes').setAttribute('data-titre', VUES[vue].titre);   // relu par la scène du haut
+    $('lignes').replaceChildren(...(l.length ? l.map(but ? ligne : ligneAutre) : [el('tr', null, el('td', { colspan: but ? 7 : 4 }, el('p', { class: 'vide' }, but && $('f-cotes').checked ? 'Aucune cote saisie pour cette nuit.' : 'Aucun joueur aligné ne porte ce nom.')))]));
     $('plus').hidden = l.length >= total; $('plus').textContent = 'Afficher les ' + (total - l.length) + ' autres joueurs';
     const m = parMatch[fm]; $('compo').hidden = !m;
     if (m) $('compo').replaceChildren(...[m.ext, m.dom].map(e => el('div', null, el('h2', null, e.equipe + (e === m.dom ? ' · domicile' : ' · extérieur')), el('p', null, 'Gardien : ' + (e.gardien || 'non annoncé')), e.veille ? el('p', null, 'A joué hier : 2e soir de suite, compté dans les chances') : null, el('p', null, e.confirme ? 'Absents : ' + (e.absents || 'aucun annoncé') : 'Composition non publiée, joueurs du dernier match'), e.inconnus.length ? el('p', null, 'Non reconnu dans la composition : ' + e.inconnus.join(', ')) : null)), m.lien ? el('p', { class: 'lien' }, el('a', { href: m.lien, target: '_blank', rel: 'noopener' }, 'Lire l’avant-match sur NHL.com')) : '');
@@ -1137,7 +1207,24 @@ if (!D) {
   ['f-tri', 'f-cotes'].forEach(i => $(i).addEventListener('change', afficher));
   $('f-nom').addEventListener('input', afficher);
   $('plus').addEventListener('click', () => { tout = true; afficher(); });
-  afficher();
+  // Le pari regardé : les colonnes, le tri et les filtres suivent. Sans cote à taper, ni tri par value ni « mes cotes ».
+  const triValue = $('f-tri').querySelector('[value=v]');
+  const boutonsVue = Object.keys(VUES).map(k => el('button', { type: 'button', role: 'radio', onclick: () => choisirVue(k) }, VUES[k].nom));
+  $('f-vue').replaceChildren(...boutonsVue); $('f-vue').hidden = !avecPasses;
+  function choisirVue(k) {
+    vue = avecPasses && VUES[k] ? k : 'b';
+    const but = vue === 'b', V = VUES[vue];
+    boutonsVue.forEach((b, i) => b.setAttribute('aria-checked', String(Object.keys(VUES)[i] === vue)));
+    if (but) { if (!triValue.parentNode) $('f-tri').insertBefore(triValue, $('f-tri').options[1]); }
+    else { if ($('f-tri').value === 'v') $('f-tri').value = 'p'; triValue.remove(); }
+    $('l-cotes').hidden = !but; $('cle').hidden = !but;
+    $('note-vue').textContent = but ? '' : V.note; $('note-vue').hidden = but;
+    const tetes = but ? [['Joueur'], ['Chances', 'droite'], ['0 à 60\u00a0%'], ['Bookmaker'], ['Cote'], ['labnrv'], ['Value', 'droite']]
+      : [['Joueur'], ['Chances', 'droite'], ['0 à 80\u00a0%'], ['Se tente dès']];
+    $('tetes').replaceChildren(...tetes.map(t => el('th', { class: t[1] }, t[0])));
+    afficher();
+  }
+  choisirVue('b');
 
   // Scores exacts : le vainqueur est nommé en premier, pour ne pas confondre domicile et extérieur
   function scores() {
@@ -1181,6 +1268,14 @@ if (!D) {
       el('p', null, 'Depuis le ' + jourFr(b.depuis) + ' : ' + b.prevus + ' buteurs attendus, ' + b.reels + ' réels. Point noir : la prévision ; rond blanc : la réalité. Cela dit si les pourcentages sont justes, pas si le modèle bat les cotes.'),
       el('div', { class: 'cadre-table' }, el('table', null, el('thead', null, el('tr', null, ...['Chances annoncées', 'Cas', 'Prévu', 'Réel', '0 à 60 %'].map(t => el('th', null, t)))),
         el('tbody', null, ...b.tranches.map(t => el('tr', null, el('td', null, t.nom), el('td', null, nf(t.n, 0)), el('td', { class: 'chiffre' }, pct(t.prevu)), el('td', { class: 'chiffre' }, pct(t.reel)), el('td', { style: 'min-width:200px' }, piste(t.prevu, t.reel)))))))) : el('p', null, 'Pas encore assez de matchs cette saison pour juger le modèle.');
+    // Passeurs et points : même contrôle que les buteurs. Leurs réglages viennent des deux saisons d’avant : toute la saison en cours les contrôle.
+    const controle = (c, titre, attendus, deux, suite, sur80) => c && c.cas ? el('div', { class: 'bloc' }, el('h2', { class: 'titre' }, titre),
+      el('p', null, 'Depuis le ' + jourFr(c.depuis) + '\u00a0: ' + nf(c.prevus, 0) + ' ' + attendus + ', ' + nf(c.reels, 0) + ' réels. ' + deux + '\u00a0: ' + nf(c.prevus2, 0) + ' attendus, ' + nf(c.reels2, 0) + ' réels. ' + suite),
+      el('div', { class: 'cadre-table' }, el('table', null, el('thead', null, el('tr', null, ...['Chances annoncées', 'Cas', 'Prévu', 'Réel', sur80 ? '0 à 80 %' : '0 à 60 %'].map(t => el('th', null, t)))),
+        el('tbody', null, ...c.tranches.map(t => el('tr', null, el('td', null, t.nom), el('td', null, nf(t.n, 0)), el('td', { class: 'chiffre' }, pct(t.prevu)), el('td', { class: 'chiffre' }, pct(t.reel)),
+          el('td', { style: 'min-width:200px' }, sur80 ? el('span', { class: 'piste sur80', 'aria-hidden': 'true' }, el('i', { class: 'palet lab', style: x80(t.reel) }), el('i', { class: 'palet', style: x80(t.prevu) })) : piste(t.prevu, t.reel)))))))) : null;
+    const tPasses = controle(b.passes, 'Les passeurs sortent-ils aussi souvent que prévu ?', 'passeurs attendus', 'Avec 2 passes et plus', 'Calcul réglé sur les deux saisons d’avant, contrôlé sur celle-ci. Ici Lucarne est seul, sans labnrv pour comparer.');
+    const tPoints = controle(b.points, 'Les points sortent-ils aussi souvent que prévu ?', 'joueurs avec un point attendus', 'Avec 2 points et plus', 'Un point\u00a0: un but ou une passe décisive.', true);
     // Scores exacts : « normal entre » = prévu ± 2 écarts-types, pour ne pas lire du hasard comme un défaut
     const s = b.scores, rang = ['1er de la liste', '2e', '3e'], fois = x => nf(x, Number.isInteger(x) ? 0 : 1) + ' fois';
     const ligneS = (libelle, prevu, reel, fort) => {
@@ -1196,7 +1291,7 @@ if (!D) {
     const v = D.veille, att = v.joueurs.reduce((a, j) => a + j.p / 100, 0);
     const t2 = v.date ? el('div', { class: 'bloc' }, el('h2', { class: 'titre' }, 'Les ' + v.joueurs.length + ' favoris du ' + jourFr(v.date)), el('p', null, ontMarque(v.joueurs.filter(j => j.buts).length) + ', ' + nf(att) + ' attendus.'),
       el('div', { class: 'cadre-table' }, el('table', null, el('thead', null, el('tr', null, ...['Joueur', 'Chances', 'Résultat'].map(t => el('th', null, t)))), el('tbody', null, ...v.joueurs.map(j => el('tr', null, el('td', null, el('span', { class: 'nom' }, j.nom), el('span', { class: 'detail' }, j.eq + ' contre ' + j.adv)), el('td', { class: 'chiffre' }, pct(j.p)), el('td', { class: j.buts ? 'oui' : null }, j.buts ? (j.buts > 1 ? j.buts + ' buts' : '1 but') : 'Pas de but'))))))) : null;
-    $('bilan').replaceChildren(...[t1, t3, t2].filter(Boolean));
+    $('bilan').replaceChildren(...[t1, tPasses, tPoints, t3, t2].filter(Boolean));
   }
   document.querySelectorAll('.onglets button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.onglets button').forEach(o => { const on = o === b; on ? o.setAttribute('aria-current', 'page') : o.removeAttribute('aria-current'); $(o.dataset.page).hidden = !on; });
@@ -1210,12 +1305,12 @@ if (!D) {
   // Recharge la page quand la mise à jour automatique a écrit de nouvelles données, sans perdre ta place.
   // En ligne, chaque publication chiffre avec un nouvel iv : c’est lui qui signale le changement.
   const marque = () => window.CHIFFRE ? window.CHIFFRE.iv : window.DONNEES.maj, depart = marque();
-  const etat =() => ({ page: document.querySelector('.onglets [aria-current]').dataset.page, match: filtre, tri: $('f-tri').value, nom: $('f-nom').value, cotes: $('f-cotes').checked, tout, y: scrollY, jour: D.jour });
+  const etat =() => ({ page: document.querySelector('.onglets [aria-current]').dataset.page, match: filtre, vue, tri: $('f-tri').value, nom: $('f-nom').value, cotes: $('f-cotes').checked, tout, y: scrollY, jour: D.jour });
   try {
     const e = JSON.parse(sessionStorage.getItem('lucarne-etat')); sessionStorage.removeItem('lucarne-etat');
     if (e) {
       if (e.jour === D.jour && parMatch[e.match]) filtre = e.match;
-      $('f-tri').value = e.tri; $('f-nom').value = e.nom; $('f-cotes').checked = e.cotes; tout = e.tout; casesMatchs(); afficher();
+      $('f-tri').value = e.tri; $('f-nom').value = e.nom; $('f-cotes').checked = e.cotes; tout = e.tout; casesMatchs(); choisirVue(e.vue);
       document.querySelector('[data-page=' + e.page + ']').click(); scrollTo(0, e.y);
     }
   } catch (e) { }

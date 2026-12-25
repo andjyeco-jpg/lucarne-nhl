@@ -3,6 +3,7 @@
 // Reglages choisis sur les matchs du 12/10 au 11/11/2026, controles sur les matchs suivants.
 // Fatigue : une equipe qui a joue la veille contre une equipe reposee marque moins (x 0,925), son adversaire plus (x 1,044).
 // Reglage sur les 568 matchs de ce type des saisons 2024-25 et 2025-26 (buts par equipe, domicile et exterieur separes), controle sur 2026-27.
+// Passeur (au moins une passe decisive) et point (but ou passe) : meme recette, voir « Passeur et point » plus bas. Les chances de but n'en dependent pas.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -11,11 +12,32 @@ using System.Linq;
 using System.Text;
 
 public class Rangee {
-    public string Date, Equipe, Adv, Nom; public long Match; public int Id, Buts, Tirs; public bool Dom, Def; public double Toi;
+    public string Date, Equipe, Adv, Nom; public long Match; public int Id, Buts, Tirs, Passes; public bool Dom, Def; public double Toi;
 }
-public class Passe { public double G1, S1, T1, G2, S2, T2; }
-public class Projection { public double P, Toi, Tirs; public int Buts, Matchs, Buts5; }
+// Saison passee d'un joueur : buts (G), tirs (S), minutes (T), passes decisives (A). 1 = la derniere saison, 2 = celle d'avant.
+public class Passe { public double G1, S1, T1, A1, G2, S2, T2, A2; }
+public class Projection {
+    public double P, Toi, Tirs; public int Buts, Matchs, Buts5;
+    // Passe decisive et point : chances d'au moins un, d'au moins deux ; passes de la saison et des 5 derniers matchs.
+    // PasseBrute : chances de passe avant le niveau de la saison (sert a le calculer).
+    public double PPasse, PPoint, PPasse2, PPoint2, PasseBrute; public int Passes, Passes5;
+}
 public class Tranche { public string Nom; public int N; public double Prevu, Reel; }
+// Controle d'un calcul, tranche par tranche : chances annoncees (somme des probabilites) contre cas reels
+public class Controle {
+    readonly double[] borne; readonly string[] nom; readonly double[] sp; readonly int[] sy, n;
+    public double Prevus; public int Reels, Cas;
+    public Controle(double[] borne, string[] nom) { this.borne = borne; this.nom = nom; sp = new double[nom.Length]; sy = new int[nom.Length]; n = new int[nom.Length]; }
+    public void Noter(double p, bool vrai) {
+        int k = 0; while (p >= borne[k + 1]) k++;
+        sp[k] += p; n[k]++; Prevus += p; Cas++; if (vrai) { sy[k]++; Reels++; }
+    }
+    public List<Tranche> Tranches() {
+        List<Tranche> l = new List<Tranche>();
+        for (int k = 0; k < nom.Length; k++) if (n[k] > 0) l.Add(new Tranche { Nom = nom[k], N = n[k], Prevu = sp[k] / n[k], Reel = (double)sy[k] / n[k] });
+        return l;
+    }
+}
 public class Veille { public int Id; public string Nom, Equipe, Adv; public double P; public int Buts; }
 
 public class Score { public int Dom, Ext; public double P; }
@@ -62,8 +84,20 @@ public static class Scores {
 public class Modele {
     const double DemiVieToi = 8, DemiVieTirs = 40, MinPasse = 500, PoidsMoyenneTir = 80, PoidsAdv = 50, Domicile = 1.03, Echelle = 0.988, Fatigue = 0.925, AdvFatigue = 1.044;
 
-    class Etat { public double wToi, wN, S, T; public int G, Tirs, N; public List<int> Derniers = new List<int>(); }
+    // Passeur et point.
+    // Passeur : lambda = EchellePasse x (temps de glace x passes par minute x adversaire x domicile x fatigue) ^ PuissancePasse x niveau de la saison.
+    // Passes par minute : les matchs de la saison (les recents pesent plus : moitie moins tous les 40 matchs), les deux saisons precedentes (x 0,35 et x 0,17)
+    // et 600 minutes au rythme moyen du poste. Un but compte pour 0,37 passe : celui qui marque beaucoup est aussi plus souvent passeur.
+    // Niveau de la saison : passeurs reels / passeurs prevus depuis le premier match, amorti par 1 000 cas. Il suit une ligue qui marque plus ou moins qu'avant.
+    // Point : lambda = EchellePoint x somme x min(somme, 1) ^ 0,09, ou somme = lambda but + lambda passe ; jamais sous la plus grande des deux chances, jamais au-dessus de leur total.
+    // Deux passes et plus : loi de Poisson sur le lambda passe. Deux points et plus : loi de Poisson sur la somme.
+    // Reglages choisis sur les saisons 2024-25 et 2025-26 (88 442 cas), controles sur 2026-27, qui n'a pas servi au reglage.
+    const double DemiViePasse = 40, PasseSaison1 = 0.35, PasseSaison2 = 0.17, PoidsPasse = 600, PassesAttaquant = 0.0144, PassesDefenseur = 0.0132, ButEnPasse = 0.37,
+        EchellePasse = 1.06, PuissancePasse = 1.15, AmortiNiveau = 1000, EchellePoint = 1.05, PuissancePoint = 1.09, PlafondPoint = 1;
+
+    class Etat { public double wToi, wN, S, T, EA, EG, ET; public int G, Tirs, N, A; public List<int> Derniers = new List<int>(), DerniersA = new List<int>(); }
     readonly Dictionary<int, Etat> etats = new Dictionary<int, Etat>();
+    double passeursPrevus; int passeursVus;
     readonly Dictionary<string, double> encaisses = new Dictionary<string, double>();
     readonly Dictionary<string, HashSet<long>> joues = new Dictionary<string, HashSet<long>>();
     readonly Dictionary<int, Passe> passes;
@@ -73,6 +107,10 @@ public class Modele {
     public double ButeursPrevus; public int ButeursReels, Cas;
     public string DateVeille = ""; public List<Veille> DerniereSoiree = new List<Veille>();
     public BilanScores Exacts = new BilanScores();
+    // Controle des passeurs et des points (au moins un, puis au moins deux), comme le bilan des buteurs
+    public Controle BilanPasses = new Controle(new double[] { 0, 0.10, 0.20, 0.30, 0.40, 0.50, 1.01 }, new string[] { "Moins de 10 %", "10 à 20 %", "20 à 30 %", "30 à 40 %", "40 à 50 %", "Plus de 50 %" });
+    public Controle BilanPoints = new Controle(new double[] { 0, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 1.01 }, new string[] { "Moins de 20 %", "20 à 30 %", "30 à 40 %", "40 à 50 %", "50 à 60 %", "60 à 70 %", "Plus de 70 %" });
+    public Controle BilanPasses2 = new Controle(new double[] { 0, 1.01 }, new string[] { "Tous" }), BilanPoints2 = new Controle(new double[] { 0, 1.01 }, new string[] { "Tous" });
     // Date du dernier match de chaque equipe (avant "jour") : sert a savoir qui a joue la veille
     public readonly Dictionary<string, string> DernierMatch = new Dictionary<string, string>();
 
@@ -83,18 +121,18 @@ public class Modele {
     public static Rangee[] Lire(string fichier) {
         return File.ReadAllLines(fichier, Encoding.UTF8).Where(l => l.Length > 0).Select(l => {
             string[] c = l.Split('\t');
-            return new Rangee { Match = long.Parse(c[0]), Date = c[1], Id = int.Parse(c[2]), Nom = c[3], Equipe = c[4], Adv = c[5], Dom = c[6] == "H", Def = c[7] == "D", Buts = (int)Num(c[8]), Tirs = (int)Num(c[9]), Toi = Num(c[10]) / 60 };
+            return new Rangee { Match = long.Parse(c[0]), Date = c[1], Id = int.Parse(c[2]), Nom = c[3], Equipe = c[4], Adv = c[5], Dom = c[6] == "H", Def = c[7] == "D", Buts = (int)Num(c[8]), Tirs = (int)Num(c[9]), Toi = Num(c[10]) / 60, Passes = c.Length > 11 ? (int)Num(c[11]) : 0 };
         }).OrderBy(r => r.Date, StringComparer.Ordinal).ThenBy(r => r.Match).ToArray();
     }
 
-    // Fichier saison passee : id, matchs, buts, tirs, secondes par match
+    // Fichier saison passee : id, matchs, buts, tirs, secondes par match, passes decisives
     public static void LirePasse(string fichier, Dictionary<int, Passe> sortie, bool derniere) {
         foreach (string l in File.ReadAllLines(fichier, Encoding.UTF8)) {
             if (l.Length == 0) continue;
             string[] c = l.Split('\t'); int id = int.Parse(c[0]); Passe p;
             if (!sortie.TryGetValue(id, out p)) { p = new Passe(); sortie[id] = p; }
-            double t = Num(c[1]) * Num(c[4]) / 60;
-            if (derniere) { p.G1 = Num(c[2]); p.S1 = Num(c[3]); p.T1 = t; } else { p.G2 = Num(c[2]); p.S2 = Num(c[3]); p.T2 = t; }
+            double t = Num(c[1]) * Num(c[4]) / 60, a = c.Length > 5 ? Num(c[5]) : 0;
+            if (derniere) { p.G1 = Num(c[2]); p.S1 = Num(c[3]); p.T1 = t; p.A1 = a; } else { p.G2 = Num(c[2]); p.S2 = Num(c[3]); p.T2 = t; p.A2 = a; }
         }
     }
 
@@ -115,7 +153,17 @@ public class Modele {
         if (totalMatchs > 60 && encaisses.TryGetValue(adv, out e)) { double moy = totalButs / totalMatchs; fAdv = (e + PoidsAdv * moy) / (joues[adv].Count + PoidsAdv) / moy; }
         double fFatigue = fatigue == advFatigue ? 1 : fatigue ? Fatigue : AdvFatigue;
         double lambda = toi * tirsMin * reussite * fAdv * (dom ? Domicile : 1 / Domicile) * fFatigue * Echelle;
-        return new Projection { P = 1 - Math.Exp(-lambda), Toi = toi, Tirs = toi * tirsMin, Buts = s.G, Matchs = s.N, Buts5 = s.Derniers.Sum() };
+        // Passeur et point (voir les reglages en haut de la classe) : rien ci-dessous ne touche au lambda du but
+        double passesMin = (s.EA + ButEnPasse * s.EG + PasseSaison1 * (q.A1 + ButEnPasse * q.G1) + PasseSaison2 * (q.A2 + ButEnPasse * q.G2) + PoidsPasse * (def ? PassesDefenseur : PassesAttaquant))
+            / (s.ET + PasseSaison1 * q.T1 + PasseSaison2 * q.T2 + PoidsPasse);
+        double brut = EchellePasse * Math.Pow(toi * passesMin * fAdv * (dom ? Domicile : 1 / Domicile) * fFatigue, PuissancePasse);
+        double lambdaPasse = brut * (AmortiNiveau + passeursVus) / (AmortiNiveau + passeursPrevus), somme = lambda + lambdaPasse;
+        double pBut = 1 - Math.Exp(-lambda), pPasse = 1 - Math.Exp(-lambdaPasse);
+        double pPoint = 1 - Math.Exp(-EchellePoint * somme * Math.Pow(Math.Min(somme, PlafondPoint), PuissancePoint - 1));
+        pPoint = Math.Min(pBut + pPasse, Math.Max(Math.Max(pBut, pPasse), pPoint));
+        return new Projection { P = 1 - Math.Exp(-lambda), Toi = toi, Tirs = toi * tirsMin, Buts = s.G, Matchs = s.N, Buts5 = s.Derniers.Sum(),
+            PPasse = pPasse, PPoint = pPoint, PPasse2 = 1 - Math.Exp(-lambdaPasse) * (1 + lambdaPasse), PPoint2 = 1 - Math.Exp(-somme) * (1 + somme),
+            PasseBrute = 1 - Math.Exp(-brut), Passes = s.A, Passes5 = s.DerniersA.Sum() };
     }
 
     void Ajouter(Rangee r) {
@@ -124,6 +172,9 @@ public class Modele {
         s.wToi = s.wToi * a + r.Toi; s.wN = s.wN * a + 1; s.S = s.S * b + r.Tirs; s.T = s.T * b + r.Toi;
         s.G += r.Buts; s.Tirs += r.Tirs; s.N++;
         s.Derniers.Add(r.Buts); if (s.Derniers.Count > 5) s.Derniers.RemoveAt(0);
+        double c = Math.Pow(0.5, 1 / DemiViePasse);
+        s.EA = s.EA * c + r.Passes; s.EG = s.EG * c + r.Buts; s.ET = s.ET * c + r.Toi;
+        s.A += r.Passes; s.DerniersA.Add(r.Passes); if (s.DerniersA.Count > 5) s.DerniersA.RemoveAt(0);
         if (!encaisses.ContainsKey(r.Adv)) { encaisses[r.Adv] = 0; joues[r.Adv] = new HashSet<long>(); }
         encaisses[r.Adv] += r.Buts; totalButs += r.Buts; if (joues[r.Adv].Add(r.Match)) totalMatchs++;
         DernierMatch[r.Equipe] = r.Date;
@@ -132,19 +183,30 @@ public class Modele {
     // Construit le modele avec les seuls matchs joues avant "jour" ; le bilan compare chaque prevision au resultat reel.
     // resultats (facultatif) : id du match -> { buts domicile, buts exterieur, 1 si prolongation ou tirs au but }
     public static Modele Construire(Rangee[] rangees, Dictionary<int, Passe> passes, string jour, string debutBilan) { return Construire(rangees, passes, jour, debutBilan, null); }
-    public static Modele Construire(Rangee[] rangees, Dictionary<int, Passe> passes, string jour, string debutBilan, Dictionary<long, int[]> resultats) {
+    public static Modele Construire(Rangee[] rangees, Dictionary<int, Passe> passes, string jour, string debutBilan, Dictionary<long, int[]> resultats) { return Construire(rangees, passes, jour, debutBilan, resultats, debutBilan); }
+    // debutPasses : debut du controle des passeurs et des points. Leurs reglages viennent des saisons precedentes : toute la saison en cours sert de controle.
+    public static Modele Construire(Rangee[] rangees, Dictionary<int, Passe> passes, string jour, string debutBilan, Dictionary<long, int[]> resultats, string debutPasses) {
         Modele m = new Modele(passes);
         double[] borne = { 0, 0.10, 0.20, 0.30, 0.40, 1.01 }; string[] nom = { "Moins de 10 %", "10 à 20 %", "20 à 30 %", "30 à 40 %", "Plus de 40 %" };
         double[] sp = new double[5]; int[] sy = new int[5], n = new int[5];
         Rangee[] avant = rangees.Where(r => string.CompareOrdinal(r.Date, jour) < 0).ToArray();
         string derniere = avant.Length > 0 ? avant[avant.Length - 1].Date : "";
         foreach (IGrouping<string, Rangee> g in avant.GroupBy(r => r.Date)) {
-            bool bilan = string.CompareOrdinal(g.Key, debutBilan) >= 0;
+            bool bilan = string.CompareOrdinal(g.Key, debutBilan) >= 0, bilanPasses = string.CompareOrdinal(g.Key, debutPasses) >= 0;
             // Buts attendus de chaque equipe : somme des joueurs alignes, comme pour les matchs du soir
             Dictionary<long, double[]> attendus = new Dictionary<long, double[]>();
             string veille = JourAvant(g.Key);
-            if (bilan || g.Key == derniere) foreach (Rangee r in g) {
-                double p = m.Projeter(r.Id, r.Def, r.Adv, r.Dom, m.AJoueLe(r.Equipe, veille), m.AJoueLe(r.Adv, veille)).P; int y = r.Buts > 0 ? 1 : 0;
+            double prevusSoir = 0; int vusSoir = 0;
+            foreach (Rangee r in g) {
+                Projection pr = m.Projeter(r.Id, r.Def, r.Adv, r.Dom, m.AJoueLe(r.Equipe, veille), m.AJoueLe(r.Adv, veille));
+                // Passeurs : chaque soiree compte pour le niveau de la saison ; le controle commence a debutPasses
+                prevusSoir += pr.PasseBrute; if (r.Passes > 0) vusSoir++;
+                if (bilanPasses) {
+                    m.BilanPasses.Noter(pr.PPasse, r.Passes > 0); m.BilanPoints.Noter(pr.PPoint, r.Buts + r.Passes > 0);
+                    m.BilanPasses2.Noter(pr.PPasse2, r.Passes > 1); m.BilanPoints2.Noter(pr.PPoint2, r.Buts + r.Passes > 1);
+                }
+                if (!bilan && g.Key != derniere) continue;
+                double p = pr.P; int y = r.Buts > 0 ? 1 : 0;
                 if (bilan) {
                     int k = 0; while (p >= borne[k + 1]) k++;
                     sp[k] += p; sy[k] += y; n[k]++; m.ButeursPrevus += p; m.ButeursReels += y; m.Cas++;
@@ -155,6 +217,7 @@ public class Modele {
             }
             if (resultats != null) foreach (KeyValuePair<long, double[]> a in attendus) { int[] s; if (resultats.TryGetValue(a.Key, out s)) m.NoterScore(a.Value[0], a.Value[1], s); }
             foreach (Rangee r in g) m.Ajouter(r);
+            m.passeursPrevus += prevusSoir; m.passeursVus += vusSoir;
         }
         for (int k = 0; k < 5; k++) if (n[k] > 0) m.Bilan.Add(new Tranche { Nom = nom[k], N = n[k], Prevu = sp[k] / n[k], Reel = (double)sy[k] / n[k] });
         m.DateVeille = derniere;
