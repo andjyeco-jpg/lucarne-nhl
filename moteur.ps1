@@ -244,9 +244,11 @@ foreach ($g in $matchs) {
       $p = $m.Projeter($v.O.Id, $v.O.Def, $cotes[$c].Adv, $cotes[$c].Dom, $fat, $fatAdv)
       $buts -= [math]::Log(1 - $p.P)
       $cb = Find-Cote $v.O.Nom
+      # Sa fiche (page seulement, aucun calcul n'en dépend) : ses 10 derniers matchs, ses totaux à domicile, à l'extérieur et contre l'adversaire du soir
+      $fj = [Modele]::FicheDe($rangees, $v.O.Id, $cotes[$c].Adv, $Jour, 10)
       $joueurs.Add([ordered]@{id = $v.O.Id; nom = $v.O.Nom; eq = $eq; m = $g.id; l = $v.L; d = [bool]$v.O.Def; p = [math]::Round(100 * $p.P, 1); toi = [math]::Round($p.Toi, 1); t = [math]::Round($p.Tirs, 1); b = $p.Buts; mj = $p.Matchs; b5 = $p.Buts5; lab = $lab[(Get-Cle $v.O.Nom)]; bc = $cb.Un; bc2 = $cb.Deux
           # Passe décisive et point : au moins un, au moins deux ; passes de la saison et des 5 derniers matchs
-          pa = [math]::Round(100 * $p.PPasse, 1); pt = [math]::Round(100 * $p.PPoint, 1); pa2 = [math]::Round(100 * $p.PPasse2, 1); pt2 = [math]::Round(100 * $p.PPoint2, 1); a = $p.Passes; a5 = $p.Passes5 })
+          pa = [math]::Round(100 * $p.PPasse, 1); pt = [math]::Round(100 * $p.PPoint, 1); pa2 = [math]::Round(100 * $p.PPasse2, 1); pt2 = [math]::Round(100 * $p.PPoint2, 1); a = $p.Passes; a5 = $p.Passes5; der = $fj.Der; lieu = $fj.Lieu; face = $fj.Face })
     }
     # Joueur non reconnu dans la composition : compté comme un débutant moyen à son poste
     $defs = @($trouve.Values | Where-Object { $_.O.Def }).Count

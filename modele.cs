@@ -39,6 +39,14 @@ public class Controle {
     }
 }
 public class Veille { public int Id; public string Nom, Equipe, Adv; public double P; public int Buts; }
+// Fiche d'un joueur, pour la page : ce qu'il a fait cette saison avant le soir regarde. Affichage seulement : aucun calcul n'en depend.
+public class Fiche {
+    // Ses derniers matchs, le plus recent d'abord. Une ligne : jour (mois x 100 + jour du mois), adversaire, 1 s'il jouait a domicile,
+    // buts, passes decisives, tirs, minutes de glace.
+    public object[][] Der;
+    // Lieu : matchs, buts, passes decisives a domicile, puis les memes a l'exterieur. Face : matchs, buts, passes decisives contre l'adversaire du soir.
+    public int[] Lieu = new int[6], Face = new int[3];
+}
 
 public class Score { public int Dom, Ext; public double P; }
 // Controle des scores exacts : pour les 3 scores affiches (final et apres 60 minutes), sorties prevues (somme des probabilites) et reelles
@@ -249,5 +257,20 @@ public class Modele {
             sb.Append('"').Append(g.Key).Append("\":{").Append(string.Join(",", g.Select(r => "\"" + r.Id + "\":" + r.Buts))).Append('}');
         }
         return sb.Append('}').ToString();
+    }
+
+    // Fiche d'un joueur (voir la classe Fiche) : ses "combien" derniers matchs joues avant "jour", ses totaux a domicile, a l'exterieur et contre "adv".
+    // Les rangees sont deja dans l'ordre des matchs (voir Lire) : on les remonte depuis la fin.
+    public static Fiche FicheDe(Rangee[] rangees, int id, string adv, string jour, int combien) {
+        Fiche f = new Fiche(); List<object[]> der = new List<object[]>();
+        for (int i = rangees.Length - 1; i >= 0; i--) {
+            Rangee r = rangees[i];
+            if (r.Id != id || string.CompareOrdinal(r.Date, jour) >= 0) continue;
+            if (der.Count < combien) der.Add(new object[] { int.Parse(r.Date.Substring(5, 2)) * 100 + int.Parse(r.Date.Substring(8, 2)), r.Adv, r.Dom ? 1 : 0, r.Buts, r.Passes, r.Tirs, Math.Round(r.Toi, 1) });
+            int k = r.Dom ? 0 : 3; f.Lieu[k]++; f.Lieu[k + 1] += r.Buts; f.Lieu[k + 2] += r.Passes;
+            if (r.Adv == adv) { f.Face[0]++; f.Face[1] += r.Buts; f.Face[2] += r.Passes; }
+        }
+        f.Der = der.ToArray();
+        return f;
     }
 }
