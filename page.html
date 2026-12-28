@@ -167,22 +167,16 @@ h2.titre { margin: 8px 0 8px; font: 800 30px/1.05 var(--etroit); text-transform:
   .cle { font-size: 13px; gap: 4px 14px; margin-bottom: 4px; }
   .compo { grid-template-columns: 1fr; }
   .compo > div + div { border-left: 0; border-top: 2px solid var(--encre); }
-  /* Une rangée sur téléphone : joueur et chances, la piste, puis à gauche bookmaker et value, à droite les deux cases à remplir */
+  /* Une rangée sur téléphone : le joueur et ses chances, puis son verdict sur une ligne. La piste, le bookmaker et les deux cases à remplir
+     sont dans la fiche du joueur (le détail est plus bas, à « La liste allégée du téléphone »). */
   .soir thead { position: absolute; left: -9999px; }
-  .soir tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "joueur proba" "piste piste" "bk cote" "val lab"; gap: 10px 14px; padding: 14px 0; border-bottom: 2px solid var(--filet); }
+  .soir tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "joueur proba" "val val"; gap: 6px 12px; padding: 11px 14px; border-bottom: 1px solid var(--filet); }
   .soir td { border: 0; padding: 0; }
   .soir td[colspan] { grid-column: 1 / -1; }
   .soir .c-joueur { grid-area: joueur; }
   .soir .c-proba { grid-area: proba; text-align: right; }
-  .soir .c-piste { grid-area: piste; }
-  .soir .c-bk { grid-area: bk; align-self: end; }
-  .soir .c-cote { grid-area: cote; }
-  .soir .c-lab { grid-area: lab; }
-  .soir .c-val { grid-area: val; align-self: end; white-space: normal; }
-  .soir td[data-l]::before { content: attr(data-l); display: block; font: 700 12px var(--etroit); letter-spacing: .12em; text-transform: uppercase; color: var(--encre); margin-bottom: 3px; }
-  .soir td input[type=text] { width: 124px; }
-  .soir .val { justify-content: flex-end; flex-direction: row-reverse; }
-  .soir .value, .soir .etat { text-align: left; }
+  .soir .c-piste, .soir .c-bk, .soir .c-cote, .soir .c-lab { display: none; }
+  .soir .c-val { grid-area: val; white-space: normal; }
   .proba { font-size: 30px; }
   h2.titre { font-size: 26px; }
 }
@@ -267,7 +261,6 @@ h2.titre, .compo h2 { color: var(--noir); }
   .cadre { padding: 0 14px; }
   .onglets { position: fixed; background: rgb(10 10 11 / .96); border-top: 1px solid var(--filet); backdrop-filter: blur(10px); }
   .onglets button[aria-current=page] { box-shadow: inset 0 3px 0 var(--lueur); }
-  table.soir { padding: 0 14px; }
   h1 { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -412,7 +405,7 @@ tr.commence .portrait img { filter: grayscale(1) brightness(.72); }
 @media (max-width: 1079.98px) { .soir .c-piste .multi { min-width: 0; } }   /* plus assez de place pour les deux à la fois : les légendes de la piste repassent sur deux lignes, le nom garde sa place */
 @media (max-width: 1019.98px) { .portrait { display: none; } .soir td.c-joueur { width: auto; } }   /* tableau trop serré : la colonne du nom est trop étroite pour un portrait */
 /* Téléphone : le portrait revient, à gauche du nom et du match */
-@media (max-width: 860px) { .soir { --tete: 40px; } .soir td.c-joueur { padding-left: 0; } .portrait { display: block; top: 2px; margin: 0 12px 4px 0; } }
+@media (max-width: 860px) { .soir { --tete: 44px; } .soir td.c-joueur { padding-left: 0; } .portrait { display: block; float: none; top: 0; margin: 0; } }
 
 /* Buteur, passeur, point : le pari regardé se choisit au-dessus de la liste. Sous le grand chiffre, les deux autres chances du même joueur.
    Passeur et point n'ont ni cote à taper ni labnrv : la ligne montre la chance, la piste, puis les cotes dès lesquelles ça se tente (1 et +, 2 et +). */
@@ -446,7 +439,7 @@ tr.commence .seuils b { color: var(--gris); }
   .vues { display: flex; grid-column: 1 / -1; }
   .vues button { flex: 1; min-height: 48px; padding: 0 6px; }
   .note-vue { margin-bottom: 4px; font-size: 13px; }
-  .soir tr.autre { grid-template-areas: "joueur proba" "piste piste" "seuils seuils"; }
+  .soir tr.autre { grid-template-areas: "joueur proba" "seuils seuils"; }
   .soir td.c-seuils { grid-area: seuils; width: auto; padding-right: 0; }
   .soir tr.autre td.c-proba { width: auto; }
 }
@@ -575,6 +568,70 @@ tr.commence .seuils b { color: var(--gris); }
   .fj-glace { width: 64px; }
 }
 @media (prefers-reduced-motion: reduce) { .fj-dalle img.pret, .fj-rampe, .fj-pari .piste { animation: none; } }
+
+/* ===== La liste allégée du téléphone (décembre 2026) =====
+   Sur téléphone, une rangée dit l'essentiel : le joueur, ses chances, puis son verdict sur une ligne (le tampon, le mot, la cote jugée, la value).
+   Toute la rangée ouvre la fiche du joueur : c'est là que sont maintenant le bookmaker, la cote et labnrv à taper, la piste, les 2 buts et plus.
+   Sur grand écran, le tableau ne change pas. Aucune de ces règles ne touche aux chiffres. */
+.bref, #cle .tel { display: none; }
+@media (max-width: 860px) {
+  .soir tbody tr { cursor: pointer; }
+  .soir tbody tr:last-child { border-bottom: 0; }
+  .soir tbody tr:active { background: #1d1d21; }
+  /* Le joueur : son portrait, puis son nom et son match l'un sous l'autre */
+  .soir td.c-joueur { display: grid; grid-template-columns: var(--tete) minmax(0, 1fr); column-gap: 12px; align-content: center; }
+  .soir .c-joueur .portrait { grid-row: 1 / 3; align-self: center; }
+  .soir .c-joueur .nom { font-size: 17px; }
+  .soir .c-joueur .detail { grid-column: 2; font-size: 13px; line-height: 1.4; }
+  .soir .c-joueur .detail + .detail, .soir .aussi { display: none; }
+  .soir .c-proba { align-self: center; }
+  .soir .proba { font-size: 32px; }
+  /* Son verdict : le mot et la cote jugée, la value au bout de la ligne. Le tampon ne se montre que s'il s'allume : sous le portrait, quand ça se tente. */
+  .soir td.c-val { padding-right: 0; }
+  .soir .val { display: grid; grid-template-columns: var(--tete) minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; min-height: 24px; }
+  .soir .val > div { display: contents; }
+  .soir .tampon { grid-area: 1 / 1; place-self: center; width: 24px; height: 24px; visibility: hidden; }
+  .soir .tampon svg { width: 16px; height: 16px; }
+  .soir .tente .tampon { visibility: visible; box-shadow: 0 0 0 3px rgb(255 45 70 / .18), 0 0 12px 2px rgb(255 45 70 / .45); animation-name: allume-petit; }
+  .soir .tamponne .tampon { animation-name: tampon, allume-petit; }
+  .soir .etat { display: none; }
+  .bref { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; grid-area: 1 / 2; font-size: 13px; line-height: 1.4; color: var(--gris); text-align: left; }
+  .tente .bref { color: var(--noir); font-weight: 600; }
+  .limite .bref, .erreur .bref { color: var(--lueur); font-weight: 600; }
+  .reserve { font: 700 11px/1.5 var(--etroit); letter-spacing: .1em; text-transform: uppercase; color: #85858f; white-space: nowrap; }
+  .soir .value { grid-area: 1 / 3; font-size: 19px; }
+  .soir .non .value { color: var(--gris); }
+  .soir .erreur .value { visibility: hidden; }   /* cote illisible : le message seul ; la cote dès laquelle ça se tente reste dans la fiche */
+  /* Match commencé : la rangée s'éteint. Le tampon d'un pari qui se tentait reste, sans sa lueur. */
+  .soir .commence .bref { color: var(--gris); font-weight: 400; }
+  .soir .commence .value { color: var(--gris); }
+  .soir .commence .tampon { opacity: .45; box-shadow: none; animation: none; }
+  /* Passeur ou point : la même rangée, avec la cote dès laquelle ça se tente */
+  .soir td.c-seuils { display: grid; grid-template-columns: var(--tete) minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; min-height: 24px; }
+  .soir td.c-seuils::before { content: attr(data-l); grid-area: 1 / 2; font-size: 13px; line-height: 1.4; color: var(--gris); }
+  .soir tr.commence td.c-seuils::before { content: none; }
+  .soir .seuils { display: contents; }
+  .soir .seuils span, .soir .seuils b ~ b { display: none; }
+  .soir .seuils b { grid-area: 1 / 3; min-width: 0; font-size: 19px; }
+  .soir .c-seuils .detail { grid-area: 1 / 2; margin: 0; line-height: 1.4; }
+  /* La légende de la piste n'a plus lieu d'être ici : il reste le mode d'emploi */
+  #cle > span:not(.aide), #cle .pc { display: none; }
+  #cle .tel { display: inline; }
+}
+@media (max-width: 374.98px) { .soir .proba { font-size: 28px; } .soir .c-joueur .nom { font-size: 16px; } }   /* petit téléphone : le nom garde sa ligne */
+@keyframes allume-petit { 50% { box-shadow: 0 0 0 4px rgb(255 45 70 / .1), 0 0 17px 4px rgb(255 45 70 / .34); } }
+@media (prefers-reduced-motion: reduce) { .soir .tente .tampon, .soir .tamponne .tampon { animation: none; } }
+
+/* Dans la fiche, sous le verdict du pari But : le bookmaker, la cote et labnrv à remplir. Ce sont les cases du tableau, à l'identique. */
+.fj-cases { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 16px; }
+.fj-champ { display: grid; gap: 6px; flex: 1 1 72px; max-width: 132px; }
+.fj-champ.fj-bk { flex: 0 0 auto; max-width: none; }
+.fj-cases .bk button { min-height: 48px; }
+.fj-cases input[type=text] { width: 100%; min-height: 48px; text-align: right; font: 700 24px/1 var(--etroit); background: #0c0c0e; border-color: #303036; }
+.fj-cases input.lab { font-size: 20px; }
+.fj-cases input[aria-invalid=true] { border-width: 3px; border-style: dashed; }
+.fj-cases input:disabled { background: #0e0e10; border-color: var(--filet); color: #6b6b73; }
+.fj-repeint .piste { animation: none; }   /* à chaque frappe la piste est redessinée : elle ne rejoue pas son entrée */
 </style>
 </head>
 <body>
@@ -610,7 +667,7 @@ tr.commence .seuils b { color: var(--gris); }
       <span><i></i>Lucarne</span>
       <span><i class="blanc"></i>labnrv</span>
       <span><i class="trait"></i>Chances que suppose la cote</span>
-      <span class="aide">Touche un nom pour ouvrir la fiche du joueur</span>
+      <span class="aide"><span class="pc">Touche un nom pour ouvrir la fiche du joueur</span><span class="tel">Touche un joueur pour ouvrir sa fiche et y taper ta cote</span></span>
     </p>
     <p class="note-vue" id="note-vue" hidden></p>
     <div class="compo" id="compo" hidden></div>
@@ -1259,7 +1316,7 @@ if (!D) {
     const detail = e.faux ? (e.fauxCote ? 'Cote illisible, exemple 4,70' : 'labnrv illisible, exemple 21') : tard ? 'Match commencé' : e.value == null ? 'se tente dès cette cote' : [ETATS[e.etat], ...nuances].join(' · ');
     // Coche pleine : ça se tente ; point d’exclamation : limite ; croix : non ou illisible
     const marque = e.faux || etat === 'non' ? icone('croix') : etat === 'limite' ? icone('alerte') : etat === 'tente' ? icone('coche') : null;
-    return { s, e, etat, detail, marque, valeur: e.value == null ? nf(Math.ceil(e.coteMin * 100 - 1e-6) / 100, 2) : val(e.value) };
+    return { s, e, etat, detail, nuances, marque, valeur: e.value == null ? nf(Math.ceil(e.coteMin * 100 - 1e-6) / 100, 2) : val(e.value) };
   }
   // 2 buts et plus : verdict sur la cote Betclic relevée, sinon la cote dès laquelle ça se tente
   function plusieurs(j, e) {
@@ -1268,9 +1325,10 @@ if (!D) {
       return el('span', { class: 'detail' }, n + ' buts et + : ', el('b', null, q.p < 0.1 ? 'moins de 0,1 %' : pct(q.p)), q.p < 0.1 ? null : cote ? ', Betclic ' + nf(cote, 2) + ' : ' + ETATS[q.etat].toLowerCase() : ', se tente dès ' + nf(Math.ceil(q.coteMin * 10 - 1e-6) / 10));
     });
   }
-  function ligne(j) {
-    const s = saisie(j), tard = commence(j.match);
-    const piste = el('span', { class: 'piste', 'aria-hidden': 'true' }), multi = el('div', { class: 'multi' }), cVal = el('td', { class: 'droite c-val' }), tr = el('tr', { 'data-id': j.id });
+  // Les cases à remplir d’un buteur : le bookmaker, la cote, le chiffre labnrv. Le tableau et la fiche du joueur posent les mêmes,
+  // qui écrivent au même endroit ; apres() redessine le verdict autour, après chaque frappe et chaque choix.
+  function casesDe(j, tard, apres) {
+    const s = saisie(j);
     const meta = () => ({ nom: j.nom, eq: j.eq, adv: j.adv, dom: j.dom, p: j.p, prof: j.prof, l: j.l });
     const nouvelle = () => duSoir[j.id] = duSoir[j.id] || { lab: labAuto(j), auto: j.lab != null };
     const champ = (cle, libelle, ex, classe) => el('input', { type: 'text', class: classe, inputmode: 'decimal', autocomplete: 'off', value: s[cle] || '', placeholder: ex, disabled: tard, 'aria-label': libelle + ' pour ' + j.nom, onchange: e => { if (!e.target.value) e.target.value = saisie(j)[cle] || ''; }, oninput: e => {
@@ -1279,7 +1337,7 @@ if (!D) {
       if (cle === 'cote' && !n.bk) n.bk = bkAvant;
       Object.assign(n, meta());
       if (!n.cote && (!n.lab || n.auto) && (n.bk !== 'Winamax' || !j.bc)) delete duSoir[j.id];
-      garder(); cases(); maj();
+      garder(); cases(); apres();
     } });
     const iCote = champ('cote', 'Cote', '', null), iLab = champ('lab', 'Chiffre labnrv', '%', 'lab');
     const releve = el('span', { class: 'detail' });
@@ -1291,28 +1349,42 @@ if (!D) {
         dernierBk = b; const n = nouvelle(); n.bk = b; Object.assign(n, meta());
         // Winamax choisi sur une cote Betclic relevée : on garde le choix, la case cote se vide
         if (!n.cote && (!n.lab || n.auto) && (n.bk === 'Betclic' || !j.bc)) delete duSoir[j.id];
-        garder(); cases(); iCote.value = saisie(j).cote || ''; maj();
+        garder(); cases(); iCote.value = saisie(j).cote || ''; apres();
       } }, b)));
     }
     cases();
+    // Après chaque verdict : une case illisible est marquée, et la cote relevée chez Betclic est signée
+    const marquer = ({ s, e }) => { iCote.setAttribute('aria-invalid', e.fauxCote); iLab.setAttribute('aria-invalid', e.fauxLab);
+      releve.textContent = s.coteAuto ? 'Betclic' + (D.cotes && D.cotes.lu ? ', ' + D.cotes.lu : '') : ''; releve.hidden = !s.coteAuto; };
+    return { bk, iCote, iLab, releve, marquer };
+  }
+  // Sur téléphone, toute la rangée ouvre la fiche du joueur (la case du joueur l’ouvre déjà, à toutes les largeurs)
+  const auDoigt = matchMedia('(max-width: 860px)');
+  const parRangee = j => ev => { if (auDoigt.matches && !ev.target.closest('.c-joueur')) ouvrirFiche(j.id); };
+  function ligne(j) {
+    const tard = commence(j.match);
+    const piste = el('span', { class: 'piste', 'aria-hidden': 'true' }), multi = el('div', { class: 'multi' }), cVal = el('td', { class: 'droite c-val' }), tr = el('tr', { 'data-id': j.id, onclick: parRangee(j) });
+    const c = casesDe(j, tard, () => maj());
     let avant = null;
     function maj() {
-      const { s, e, etat, detail, valeur, marque } = verdict(j, tard);
-      iCote.setAttribute('aria-invalid', e.fauxCote); iLab.setAttribute('aria-invalid', e.fauxLab);
-      releve.textContent = s.coteAuto ? 'Betclic' + (D.cotes && D.cotes.lu ? ', ' + D.cotes.lu : '') : ''; releve.hidden = !s.coteAuto;
+      const v = verdict(j, tard), { e, etat, detail, nuances, valeur, marque } = v;
+      c.marquer(v);
       const lien = e.lab != null ? el('i', { class: 'lien', style: x60(Math.min(e.lab, j.p)) + ';width:' + (100 * Math.abs(Math.min(e.lab, 60) - Math.min(j.p, 60)) / 60) + '%' }) : null;
       piste.replaceChildren(...[lien, e.cote && el('i', { class: 'seuil', style: x60(100 / e.cote) }), e.lab != null && el('i', { class: 'palet lab', style: x60(e.lab) }), el('i', { class: 'palet', style: x60(j.p) })].filter(Boolean));
       multi.replaceChildren(...plusieurs(j, e));
       tr.className = etat + (tard ? ' commence' : '') + (avant !== null && avant !== etat && etat === 'tente' ? ' tamponne' : '');
       avant = etat;
-      cVal.replaceChildren(el('div', { class: 'val' }, el('div', null, el('span', { class: 'value' }, valeur), el('span', { class: 'etat' }, detail)), el('span', { class: 'tampon', 'aria-hidden': 'true' }, marque)));
+      // Sur téléphone, le verdict tient en une phrase courte : le mot et la cote jugée (la case où elle se tape est dans la fiche), puis les réserves
+      const sansMot = e.faux || tard || e.value == null;
+      const bref = el('span', { class: 'bref' }, e.faux || tard ? detail : e.value == null ? 'Se tente dès' : ETATS[etat] + ' à ' + nf(e.cote, 2), ...(sansMot ? [] : nuances.map(n => el('span', { class: 'reserve' }, n))));
+      cVal.replaceChildren(el('div', { class: 'val' }, el('div', null, el('span', { class: 'value' }, valeur), el('span', { class: 'etat' }, detail), bref), el('span', { class: 'tampon', 'aria-hidden': 'true' }, marque)));
     }
     maj();
     const forme = j.b + (j.b > 1 ? ' buts' : ' but') + ' en ' + j.mj + (j.mj > 1 ? ' matchs' : ' match') + (j.b5 ? ', dont ' + j.b5 + ' sur les 5 derniers' : '');
     tr.append(el('td', { class: 'c-joueur', onclick: () => ouvrirFiche(j.id) }, portrait(j), nomFiche(j), el('span', { class: 'detail' }, j.eq + (j.dom ? ' reçoit ' : ' à ') + j.adv + ' · ' + heureCourte(j.match.debut) + (j.l ? ' · ' + j.l : '')), el('span', { class: 'detail' }, forme)),
       el('td', { class: 'droite c-proba' }, el('span', { class: 'proba' }, pct(j.p)), ...autres(j)),
       el('td', { class: 'c-piste' }, piste, el('span', { class: 'graduation', 'aria-hidden': 'true' }, ...['0', '10', '20', '30', '40', '50', '60'].map(t => el('span', null, t))), multi),
-      el('td', { class: 'c-bk', 'data-l': 'Bookmaker' }, bk), el('td', { class: 'c-cote', 'data-l': 'Cote' }, iCote, releve), el('td', { class: 'c-lab', 'data-l': 'labnrv' }, iLab), cVal);
+      el('td', { class: 'c-bk', 'data-l': 'Bookmaker' }, c.bk), el('td', { class: 'c-cote', 'data-l': 'Cote' }, c.iCote, c.releve), el('td', { class: 'c-lab', 'data-l': 'labnrv' }, c.iLab), cVal);
     return tr;
   }
   // Passeur ou point : ni cote à taper ni labnrv. La chance, la piste, puis les cotes dès lesquelles ça se tente (une passe ou un point, puis deux et plus).
@@ -1324,7 +1396,7 @@ if (!D) {
     const forme = nombre(n, V.un) + ' en ' + nombre(j.mj, 'match') + (n5 ? ', dont ' + n5 + ' sur les 5 derniers' : '');
     const seuil = (libelle, q) => [el('span', null, libelle), el('span', null, q < 0.1 ? 'moins de 0,1 %' : pct(q)), el('b', null, q < 0.1 ? '' : des(q))];
     // data-mini : relu par la scène du haut, sous le nom du joueur ; rien une fois le match commencé, comme pour les buteurs
-    return el('tr', { 'data-id': j.id, 'data-mini': tard ? null : 'Se tente dès ' + des(p), class: 'autre' + (tard ? ' commence' : '') },
+    return el('tr', { 'data-id': j.id, 'data-mini': tard ? null : 'Se tente dès ' + des(p), class: 'autre' + (tard ? ' commence' : ''), onclick: parRangee(j) },
       el('td', { class: 'c-joueur', onclick: () => ouvrirFiche(j.id) }, portrait(j), nomFiche(j), el('span', { class: 'detail' }, j.eq + (j.dom ? ' reçoit ' : ' à ') + j.adv + ' · ' + heureCourte(j.match.debut) + (j.l ? ' · ' + j.l : '')), el('span', { class: 'detail' }, forme)),
       el('td', { class: 'droite c-proba' }, el('span', { class: 'proba' }, pct(p)), ...autres(j)),
       el('td', { class: 'c-piste' }, el('span', { class: 'piste sur80', 'aria-hidden': 'true' }, el('i', { class: 'palet', style: x80(p) })), el('span', { class: 'graduation', 'aria-hidden': 'true' }, ...['0', '10', '20', '30', '40', '50', '60', '70', '80'].map(t => el('span', null, t)))),
@@ -1448,7 +1520,7 @@ if (!D) {
   const noter = (id, remplace) => { try { history[remplace ? 'replaceState' : 'pushState'](id == null ? null : { fiche: id, retour: fiche.retour, jour: D.jour }, ''); } catch (e) { } };
   function montrerFiche(id) {
     const j = parId[id]; if (!j || !fiche) return;
-    const m = j.match, moi = j.dom ? m.dom : m.ext, lui = j.dom ? m.ext : m.dom, tard = commence(m), v = verdict(j, tard), e = v.e;
+    const m = j.match, moi = j.dom ? m.dom : m.ext, lui = j.dom ? m.ext : m.dom, tard = commence(m), v = verdict(j, tard);
     fiche.id = j.id; fiche.tard = tard;
     const rang = fiche.ordre.indexOf(String(j.id)), voisin = d => rang < 0 ? null : parId[fiche.ordre[rang + d]];
     const fleche = (d, sens, mot) => { const n = voisin(d); return el('button', { type: 'button', class: 'fj-rond', 'data-sens': d, disabled: !n, 'aria-label': n ? 'Joueur ' + mot + ' : ' + n.nom : 'Pas de joueur ' + mot, onclick: () => tourner(d) }, icone(sens)); };
@@ -1466,15 +1538,29 @@ if (!D) {
       el('div', { class: 'fj-pari-tete' }, el('span', { class: 'fj-pari-nom' }, nom), el('span', { class: 'proba' }, pct(p)),
         el('div', { class: 'fj-des' }, el('span', { class: 'fj-petit' }, petit), el('span', { class: 'value' }, chiffre), mot ? el('span', { class: 'etat' }, mot) : null), tampon),
       el('span', { class: 'piste sur100', 'aria-hidden': 'true' }, ...marques.filter(Boolean)), ...details.filter(Boolean));
-    const bk = v.s.bk || dernierBk, sansCote = e.value == null;
-    const but = pari(v.etat + (tard ? ' commence' : ''), 'But', j.p, sansCote ? 'Se tente dès' : bk + ' ' + nf(e.cote, 2), v.valeur, sansCote && !e.faux && !tard ? null : v.detail,
+    // Le pari But se redessine à chaque frappe : son verdict, sa piste et ses détails changent, ses cases à remplir restent en place sous le doigt
+    const butDe = v => { const e = v.e, bk = v.s.bk || dernierBk, sansCote = e.value == null;
+      return pari(v.etat + (tard ? ' commence' : ''), 'But', j.p, sansCote ? 'Se tente dès' : bk + ' ' + nf(e.cote, 2), v.valeur, sansCote && !e.faux && !tard ? null : v.detail,
       el('span', { class: 'tampon', 'aria-hidden': 'true' }, v.marque),
       [e.lab != null && el('i', { class: 'lien', style: x100(Math.min(e.lab, j.p)) + ';width:' + Math.abs(e.lab - j.p) + '%' }), e.cote && el('i', { class: 'seuil', style: x100(100 / e.cote) }),
         e.lab != null && el('i', { class: 'palet lab', style: x100(e.lab) }), el('i', { class: 'palet', style: x100(j.p) })],
       [el('p', { class: 'cle' }, el('span', null, el('i'), 'Lucarne ' + pct(j.p)), e.lab != null ? el('span', null, el('i', { class: 'blanc' }), 'labnrv ' + pct(e.lab)) : null,
         e.cote ? el('span', null, el('i', { class: 'trait' }), bk + ' ' + nf(e.cote, 2) + (v.s.coteAuto && D.cotes && D.cotes.lu ? ', relevée à ' + D.cotes.lu : '') + ' : elle suppose ' + pct(100 / e.cote)) : null),
         e.lab != null ? el('p', { class: 'detail' }, 'La cote se juge sur la moyenne des deux : ', el('b', null, pct(e.p)), '.') : null,
-        el('div', { class: 'multi' }, ...plusieurs(j, e))]);
+        el('div', { class: 'multi' }, ...plusieurs(j, e))]); };
+    const cs = casesDe(j, tard, () => { if (fiche) fiche.change = true; repeindre(); });
+    const champ = (nom, quoi) => el('label', { class: 'fj-champ' }, el('span', { class: 'fj-petit' }, nom), quoi);
+    const zone = el('div', { class: 'fj-cases' }, el('div', { class: 'fj-champ fj-bk' }, el('span', { class: 'fj-petit' }, 'Bookmaker'), cs.bk), champ('Cote', cs.iCote), champ('labnrv', cs.iLab));
+    const but = butDe(v); cs.marquer(v); but.firstChild.after(zone);
+    let avantBut = v.etat;
+    function repeindre() {
+      const v = verdict(j, tard), neuf = butDe(v), [haut, ...suite] = neuf.childNodes; cs.marquer(v);
+      // Le tampon claque quand la cote tapée fait passer le pari à « ça se tente », comme dans le tableau
+      but.className = neuf.className + ' fj-repeint' + (avantBut !== v.etat && v.etat === 'tente' ? ' tamponne' : ''); avantBut = v.etat;
+      while (zone.previousSibling) zone.previousSibling.remove();
+      while (zone.nextSibling) zone.nextSibling.remove();
+      zone.before(haut); zone.after(...suite);
+    }
     const autre = k => { const V = VUES[k], p = j[V.cle], p2 = j[V.cle + '2'];
       return pari(tard ? 'commence' : '', V.court, p, 'Se tente dès', des(p), tard ? 'Match commencé' : null, null, [el('i', { class: 'palet', style: x100(p) })],
         [el('p', { class: 'detail' }, '2 ' + V.un + 's et + : ', el('b', null, p2 < 0.1 ? 'moins de 0,1 %' : pct(p2)), p2 < 0.1 ? null : ', se tente dès ' + des(p2))]); };
@@ -1537,6 +1623,7 @@ if (!D) {
   function cacherFiche() {
     if (!fiche) return;
     const f = fiche; fiche = null; $('fiche').hidden = true; $('fiche').replaceChildren();
+    if (f.change) afficher();   // une cote tapée dans la fiche : la liste se redessine avec elle
     if (pageActive() !== 'soir') return;
     // On retrouve la liste telle qu’on l’a quittée, au même endroit : ses lignes ne rejouent pas leur entrée
     $('lignes').classList.add('sans-volet'); $('soir').hidden = false;
@@ -1545,7 +1632,7 @@ if (!D) {
   }
   const fermerFiche = () => { let notee = false; try { notee = !!history.state && history.state.fiche != null; } catch (e) { } if (notee) history.back(); else cacherFiche(); };
   // Un autre onglet ferme la fiche pour de bon, et retire sa marque de l’historique
-  const quitterFiche = () => { if (!fiche) return; fiche = null; $('fiche').hidden = true; $('fiche').replaceChildren(); try { if (history.state && history.state.fiche != null) history.back(); } catch (e) { } };
+  const quitterFiche = () => { if (!fiche) return; const change = fiche.change; fiche = null; $('fiche').hidden = true; $('fiche').replaceChildren(); if (change) afficher(); try { if (history.state && history.state.fiche != null) history.back(); } catch (e) { } };
   addEventListener('popstate', ev => {
     const id = ev.state && ev.state.fiche;
     if (id != null && parId[id] && ev.state.jour === D.jour && pageActive() === 'soir') { fiche = fiche || { ordre: ordreListe(), retour: scrollY }; montrerFiche(id); } else cacherFiche();
@@ -1553,7 +1640,9 @@ if (!D) {
   // Au clavier : Échap referme la fiche, les flèches passent d’un joueur à l’autre
   addEventListener('keydown', ev => {
     if (!fiche || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
-    if (ev.key === 'Escape') fermerFiche(); else if (ev.key === 'ArrowLeft') tourner(-1); else if (ev.key === 'ArrowRight') tourner(1);
+    if (ev.key === 'Escape') fermerFiche();
+    else if (ev.target.closest && ev.target.closest('input')) return;   // dans une case à remplir, les flèches déplacent le curseur
+    else if (ev.key === 'ArrowLeft') tourner(-1); else if (ev.key === 'ArrowRight') tourner(1);
   });
 
   document.querySelectorAll('.onglets button').forEach(b => b.addEventListener('click', () => {
